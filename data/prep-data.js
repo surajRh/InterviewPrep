@@ -341,6 +341,28 @@ window.PREP_DAYS = [
           "How do you measure ROI during a framework migration?",
           "How do you handle reporting unification when both frameworks run concurrently in CI?"
         ]
+      },
+      {
+        "id": "2026-12-12-q8",
+        "tag": "Real-Life CI/CD & API Debugging",
+        "difficulty": "Medium",
+        "sources": [
+          "Real-Life Project Experience (GitHub Actions + Gemini API)"
+        ],
+        "question": "Tell me about a real-life automation or CI/CD pipeline failure you debugged end-to-end (for example, handling API 404/429 errors, secrets security, and automated deployments).",
+        "whyAsked": "Behavioral + technical bar-raiser question. Interviewers want proof you can diagnose real production/CI failures from logs, handle secrets safely, and build resilient fallbacks rather than giving up.",
+        "conceptBrief": "• What: Systematic root-cause debugging of CI/CD pipelines (HTTP 404 model deprecation, HTTP 429 rate-limit/quota exhaustion, and encrypted secrets).\n• Why: External APIs and CI runners fail in ways local machines don't—resilient automation needs fallback paths and secure credential handling.\n• How: Inspect CI step logs, store keys in encrypted GitHub Secrets, and implement an ordered fallback loop across models/capabilities.",
+        "technicalAnswer": "When automating a daily GitHub Actions + GitHub Pages pipeline that called an external LLM API, two real-world failures surfaced in CI:\n1) HTTP 404 (NOT_FOUND): The initially configured model endpoint was deprecated for new API keys.\n2) HTTP 429 (RESOURCE_EXHAUSTED): After upgrading the model, free-tier quota limits were exceeded when search grounding was enabled.\n\nResolution: Kept the API key encrypted in GitHub Repository Secrets (never committed to code or exposed in public repo logs), and refactored the Node.js runner to iterate through an ordered fallback list of models and feature flags (`useSearch: true` -> `useSearch: false`) before failing, plus resilient JSON extraction.",
+        "code": "// Ordered fallback pattern for resilient CI/API integrations\nconst attempts = [\n  { model: 'gemini-2.5-flash-lite', useSearch: true },\n  { model: 'gemini-2.5-flash-lite', useSearch: false },\n  { model: 'gemini-3.5-flash-lite', useSearch: false },\n];\n\nfor (const { model, useSearch } of attempts) {\n  const res = await fetch(endpointFor(model), {\n    method: 'POST',\n    body: JSON.stringify(buildPayload(prompt, useSearch)),\n  });\n  if (res.ok) return await res.json();\n  console.warn(\`Attempt failed (\${res.status}) for \${model} search=\${useSearch}\`);\n}",
+        "pitfalls": [
+          "Hardcoding API keys or tokens in repo files or workflow YAML instead of encrypted CI Secrets.",
+          "Assuming a single API endpoint or free-tier quota will never deprecate or throttle in unattended cron jobs."
+        ],
+        "howToAnswer": "Use the STAR method with your real experience: 'Situation: I built a scheduled GitHub Actions + GitHub Pages pipeline to automate daily TypeScript/Playwright prep drops. Task: Make it run unattended in the cloud while keeping my API key safe in a public repo. Action: I stored the key in encrypted GitHub Secrets, diagnosed a 404 model-deprecation error and a 429 quota-exhaustion error directly from the GitHub Actions step logs, and implemented an ordered model + feature-flag fallback loop in Node.js. Result: The pipeline went green in 29 seconds, auto-committing updates and deploying to GitHub Pages reliably every morning.'",
+        "followUps": [
+          "How do you ensure GitHub Secrets aren't leaked in pull requests from forks or CI logs?",
+          "How would you add alerting (Slack/email) if all fallback attempts fail?"
+        ]
       }
     ]
   }

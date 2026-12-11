@@ -19,3 +19,4 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] Explain Playwright's built-in auto-waiting mechanism and web-first assertions. Why do they eliminate the need for traditional explicit/implicit waits?
 - [Medium] Write a JavaScript/TypeScript utility function that retries an async operation (like an API fetch or flaky element query) a specified number of times with an exponential backoff delay.
 - [Hard] How do you lead a QA organization through a migration from legacy Selenium/Java/TestNG to Playwright/TypeScript without halting feature delivery or team velocity?
+- [Medium] Real-life CI/CD & API debugging (404 deprecation, 429 quota fallback, encrypted GitHub Secrets)
