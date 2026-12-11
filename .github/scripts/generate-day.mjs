@@ -88,7 +88,7 @@ Include 6 to 7 questions ordered from Easy -> Medium -> Hard:
 - 1 Senior SDET behavioral / leadership or cross-cutting question
 `;
 
-const model = 'gemini-2.5-flash';
+const model = 'gemini-3.5-flash-lite';
 const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
 const res = await fetch(url, {
@@ -110,7 +110,12 @@ if (!res.ok) {
 
 const data = await res.json();
 const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+const withoutFences = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+const firstBrace = withoutFences.indexOf('{');
+const lastBrace = withoutFences.lastIndexOf('}');
+const cleaned = firstBrace !== -1 && lastBrace !== -1
+  ? withoutFences.slice(firstBrace, lastBrace + 1)
+  : withoutFences;
 
 const newDay = JSON.parse(cleaned);
 if (!newDay || !Array.isArray(newDay.questions) || newDay.questions.length === 0) {
