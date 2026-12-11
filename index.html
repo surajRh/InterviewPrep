@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suraj R H — Senior Playwright + TypeScript Interview Prep</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --code-bg: #0b1120;
+      --font-size: 16px;
+      --max-w: 840px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --green: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --code-bg: #0f172a;
+    }
+
+    [data-theme="sepia"] {
+      --bg: #f4ecd8;
+      --surface: #fbf6ea;
+      --surface-2: #efe4cc;
+      --text: #3b2f2f;
+      --muted: #6b5b4d;
+      --border: #d8c8ad;
+      --accent: #b45309;
+      --accent-soft: rgba(180, 83, 9, 0.12);
+      --green: #15803d;
+      --amber: #b45309;
+      --rose: #be123c;
+      --code-bg: #26201b;
+    }
+
+    [data-font="sm"] { --font-size: 14px; }
+    [data-font="md"] { --font-size: 16px; }
+    [data-font="lg"] { --font-size: 18px; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: var(--font-size);
+      line-height: 1.65;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      z-index: 100;
+      transition: width 0.1s;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      margin: 0 0 4px;
+      color: var(--accent);
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stats-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+    .stats-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .stats-fill {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .day-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .day-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.15s;
+    }
+    .day-btn:hover { background: var(--surface-2); }
+    .day-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .day-btn small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
+
+    main {
+      padding: 24px 32px 80px;
+      max-width: calc(var(--max-w) + 64px);
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tag-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tag-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .day-header h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      line-height: 1.3;
+    }
+    .day-header p {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .source-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .q-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 6px 0 10px;
+      line-height: 1.4;
+    }
+
+    .why-box {
+      background: var(--surface-2);
+      border-left: 3px solid var(--amber);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .reveal-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-block {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .section-block.hidden { display: none; }
+    .section-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .script-box {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+    }
+
+    pre {
+      position: relative;
+      background: var(--code-bg);
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      margin: 12px 0;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    ul.clean {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    ul.clean li { margin-bottom: 4px; }
+
+    .status-group {
+      display: flex;
+      gap: 6px;
+    }
+    .status-btn {
+      font-size: 0.74rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .status-btn.active[data-status="new"] { border-color: var(--muted); color: var(--text); }
+    .status-btn.active[data-status="reviewing"] { border-color: var(--amber); color: var(--amber); background: rgba(251, 191, 36, 0.12); }
+    .status-btn.active[data-status="mastered"] { border-color: var(--green); color: var(--green); background: rgba(52, 211, 153, 0.12); }
+
+    textarea.notes {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .mobile-toggle { display: none; }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        position: fixed;
+        left: -320px;
+        width: 290px;
+        z-index: 50;
+        transition: left 0.25s;
+      }
+      aside.open { left: 0; }
+      .mobile-toggle { display: inline-block; }
+      main { padding: 18px 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+  <div class="layout">
+    <aside id="sidebar">
+      <div class="brand">
+        <h1>Playwright + TS Prep</h1>
+        <p>Suraj R H • Senior QA / SDET (5–6 yrs)</p>
+      </div>
+
+      <div class="stats-card">
+        <div style="display:flex;justify-content:space-between;">
+          <span>Interview Readiness</span>
+          <strong id="mastery-pct">0%</strong>
+        </div>
+        <div class="stats-bar"><div class="stats-fill" id="mastery-fill"></div></div>
+        <small id="mastery-count" style="color:var(--muted);">0 of 0 mastered</small>
+      </div>
+
+      <input class="search-box" id="search-input" type="search" placeholder="Search questions, APIs, tags..." />
+
+      <div>
+        <div class="section-label" style="margin-bottom:8px;">Daily Drops</div>
+        <div class="day-list" id="day-list"></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div class="controls">
+          <button class="btn mobile-toggle" id="menu-btn">☰ Days</button>
+          <button class="btn" id="quiz-toggle">Mock Interview Mode: OFF</button>
+        </div>
+        <div class="controls">
+          <button class="btn" data-theme-btn="dark">Dark</button>
+          <button class="btn" data-theme-btn="light">Light</button>
+          <button class="btn" data-theme-btn="sepia">Sepia</button>
+          <button class="btn" data-font-btn="sm">A-</button>
+          <button class="btn" data-font-btn="md">A</button>
+          <button class="btn" data-font-btn="lg">A+</button>
+        </div>
+      </div>
+
+      <div class="tag-bar" id="tag-bar"></div>
+      <div class="day-header" id="day-header"></div>
+      <div id="questions-container"></div>
+    </main>
+  </div>
+
+  <script src="data/prep-data.js"></script>
+  <script>
+    const days = window.PREP_DAYS || [];
+    const state = {
+      selectedDayIndex: days.length ? days.length - 1 : 0,
+      selectedTag: 'All',
+      search: '',
+      quizMode: false,
+      progress: JSON.parse(localStorage.getItem('pw_prep_progress') || '{}'),
+      notes: JSON.parse(localStorage.getItem('pw_prep_notes') || '{}')
+    };
+
+    // Restore theme & font
+    const savedTheme = localStorage.getItem('pw_prep_theme') || 'dark';
+    const savedFont = localStorage.getItem('pw_prep_font') || 'md';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.documentElement.setAttribute('data-font', savedFont);
+
+    function saveProgress() {
+      localStorage.setItem('pw_prep_progress', JSON.stringify(state.progress));
+      updateStats();
+    }
+
+    function updateStats() {
+      const allQs = days.flatMap(d => d.questions);
+      const mastered = allQs.filter(q => state.progress[q.id] === 'mastered').length;
+      const pct = allQs.length ? Math.round((mastered / allQs.length) * 100) : 0;
+      document.getElementById('mastery-pct').textContent = pct + '%';
+      document.getElementById('mastery-fill').style.width = pct + '%';
+      document.getElementById('mastery-count').textContent = `${mastered} of ${allQs.length} mastered`;
+    }
+
+    function renderDays() {
+      const list = document.getElementById('day-list');
+      list.innerHTML = '';
+      days.slice().reverse().forEach((day, revIdx) => {
+        const idx = days.length - 1 - revIdx;
+        const btn = document.createElement('button');
+        btn.className = 'day-btn' + (idx === state.selectedDayIndex ? ' active' : '');
+        btn.innerHTML = `<strong>Day ${day.dayNumber} • ${day.date}</strong><small>${day.questions.length} questions</small>`;
+        btn.onclick = () => {
+          state.selectedDayIndex = idx;
+          state.selectedTag = 'All';
+          document.getElementById('sidebar').classList.remove('open');
+          renderAll();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function renderTags(questions) {
+      const bar = document.getElementById('tag-bar');
+      const tags = ['All', ...new Set(questions.map(q => q.tag))];
+      bar.innerHTML = '';
+      tags.forEach(tag => {
+        const pill = document.createElement('button');
+        pill.className = 'tag-pill' + (state.selectedTag === tag ? ' active' : '');
+        pill.textContent = tag;
+        pill.onclick = () => {
+          state.selectedTag = tag;
+          renderQuestions();
+          renderTags(questions);
+        };
+        bar.appendChild(pill);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderQuestions() {
+      const day = days[state.selectedDayIndex];
+      if (!day) return;
+
+      document.getElementById('day-header').innerHTML = `
+        <h2>Day ${day.dayNumber}: ${escapeHtml(day.title)}</h2>
+        <p>${escapeHtml(day.summary)} (${day.date})</p>
+        ${day.coachTip ? `<div class="why-box" style="border-left-color:var(--green);margin-bottom:22px;"><strong>Daily Coach's Edge:</strong> ${escapeHtml(day.coachTip)}</div>` : ''}
+      `;
+
+      const container = document.getElementById('questions-container');
+      container.innerHTML = '';
+
+      const query = state.search.trim().toLowerCase();
+      const sourceQuestions = query ? days.flatMap(d => d.questions) : day.questions;
+      const filtered = sourceQuestions.filter(q => {
+        const tagOk = query || state.selectedTag === 'All' || q.tag === state.selectedTag;
+        const textOk = !query || [q.question, q.tag, q.technicalAnswer, q.howToAnswer].join(' ').toLowerCase().includes(query);
+        return tagOk && textOk;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<p style="color:var(--muted);">No matching questions found.</p>`;
+        return;
+      }
+
+      filtered.forEach((q, i) => {
+        const currentStatus = state.progress[q.id] || 'new';
+        const card = document.createElement('article');
+        card.className = 'q-card';
+        const hideClass = state.quizMode ? ' hidden' : '';
+
+        card.innerHTML = `
+          <div class="q-meta">
+            <div class="badges">
+              <span class="badge">${escapeHtml(q.tag)}</span>
+              ${(q.sources || []).map(s => `<span class="source-badge">${escapeHtml(s)}</span>`).join('')}
+            </div>
+            <div class="status-group">
+              ${['new', 'reviewing', 'mastered'].map(st =>
+                `<button class="status-btn ${currentStatus === st ? 'active' : ''}" data-qid="${q.id}" data-status="${st}">${st}</button>`
+              ).join('')}
+            </div>
+          </div>
+
+          <div class="q-title">Q${i + 1}. ${escapeHtml(q.question)}</div>
+          <div class="why-box"><strong>Why interviewers ask this:</strong> ${escapeHtml(q.whyAsked)}</div>
+
+          <div class="reveal-row">
+            <button class="btn toggle-tech">${state.quizMode ? 'Reveal Technical Answer' : 'Hide Technical Answer'}</button>
+            <button class="btn toggle-script">${state.quizMode ? 'Reveal How to Answer' : 'Hide How to Answer'}</button>
+          </div>
+
+          <div class="section-block tech-block${hideClass}">
+            ${q.conceptBrief ? `<div class="why-box" style="border-left-color:var(--accent);margin-bottom:12px;"><strong>Concept in Short (What • Why • How):</strong><br><span style="white-space:pre-line;">${escapeHtml(q.conceptBrief)}</span></div>` : ''}
+            <div class="section-label">Technical Answer & TypeScript Pattern</div>
+            <p style="white-space:pre-line;margin:0 0 8px;">${escapeHtml(q.technicalAnswer)}</p>
+            ${q.code ? `<pre><button class="copy-btn">Copy</button><code>${escapeHtml(q.code)}</code></pre>` : ''}
+            ${q.pitfalls?.length ? `<div class="section-label" style="color:var(--rose);margin-top:12px;">Common Pitfalls</div><ul class="clean">${q.pitfalls.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : ''}
+          </div>
+
+          <div class="section-block script-block${hideClass}">
+            <div class="section-label">How to Answer It in the Interview (Tailored to Your Resume)</div>
+            <div class="script-box">${escapeHtml(q.howToAnswer)}</div>
+            ${q.followUps?.length ? `<div class="section-label" style="margin-top:12px;">Likely Follow-Up Questions</div><ul class="clean">${q.followUps.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>` : ''}
+          </div>
+
+          <textarea class="notes" data-note-id="${q.id}" placeholder="Your personal notes or custom STAR example for this question...">${escapeHtml(state.notes[q.id] || '')}</textarea>
+        `;
+
+        card.querySelector('.toggle-tech').onclick = (e) => {
+          const blk = card.querySelector('.tech-block');
+          blk.classList.toggle('hidden');
+          e.target.textContent = blk.classList.contains('hidden') ? 'Reveal Technical Answer' : 'Hide Technical Answer';
+        };
+        card.querySelector('.toggle-script').onclick = (e) => {
+          const blk = card.querySelector('.script-block');
+          blk.classList.toggle('hidden');
+          e.target.textContent = blk.classList.contains('hidden') ? 'Reveal How to Answer' : 'Hide How to Answer';
+        };
+
+        const copyBtn = card.querySelector('.copy-btn');
+        if (copyBtn) {
+          copyBtn.onclick = () => {
+            navigator.clipboard.writeText(q.code);
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => copyBtn.textContent = 'Copy', 1200);
+          };
+        }
+
+        card.querySelectorAll('.status-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.progress[q.id] = btn.dataset.status;
+            saveProgress();
+            renderQuestions();
+          };
+        });
+
+        card.querySelector('textarea.notes').oninput = (e) => {
+          state.notes[q.id] = e.target.value;
+          localStorage.setItem('pw_prep_notes', JSON.stringify(state.notes));
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      renderDays();
+      const day = days[state.selectedDayIndex];
+      if (day) renderTags(day.questions);
+      renderQuestions();
+      updateStats();
+    }
+
+    // Event listeners
+    document.getElementById('search-input').oninput = (e) => {
+      state.search = e.target.value;
+      renderQuestions();
+    };
+    document.getElementById('quiz-toggle').onclick = (e) => {
+      state.quizMode = !state.quizMode;
+      e.target.textContent = `Mock Interview Mode: ${state.quizMode ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', state.quizMode);
+      renderQuestions();
+    };
+    document.getElementById('menu-btn').onclick = () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    };
+    document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+      btn.onclick = () => {
+        const t = btn.dataset.themeBtn;
+        document.documentElement.setAttribute('data-theme', t);
+        localStorage.setItem('pw_prep_theme', t);
+      };
+    });
+    document.querySelectorAll('[data-font-btn]').forEach(btn => {
+      btn.onclick = () => {
+        const f = btn.dataset.fontBtn;
+        document.documentElement.setAttribute('data-font', f);
+        localStorage.setItem('pw_prep_font', f);
+      };
+    });
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      document.getElementById('progress-bar').style.width = pct + '%';
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
