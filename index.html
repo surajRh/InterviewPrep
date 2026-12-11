@@ -57,6 +57,10 @@
     [data-font="lg"] { --font-size: 18px; }
 
     * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       margin: 0;
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -165,6 +169,7 @@
     }
 
     main {
+      min-width: 0;
       padding: 24px 32px 80px;
       max-width: calc(var(--max-w) + 64px);
       width: 100%;
@@ -326,11 +331,13 @@
 
     pre {
       position: relative;
+      max-width: 100%;
       background: var(--code-bg);
       color: #e2e8f0;
       padding: 14px 16px;
       border-radius: 10px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       font-size: 0.84rem;
       line-height: 1.5;
       margin: 12px 0;
@@ -386,24 +393,55 @@
     }
 
     .mobile-toggle { display: none; }
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    .backdrop.open { display: block; }
 
     @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
       aside {
         position: fixed;
         left: -320px;
-        width: 290px;
+        width: 285px;
         z-index: 50;
         transition: left 0.25s;
       }
       aside.open { left: 0; }
       .mobile-toggle { display: inline-block; }
-      main { padding: 18px 16px 60px; }
+      main { padding: 12px 14px 64px; }
+      .topbar {
+        position: sticky;
+        top: 3px;
+        background: var(--bg);
+        z-index: 30;
+        padding: 10px 0 12px;
+        margin-bottom: 14px;
+        gap: 8px;
+      }
+      .btn { padding: 7px 10px; font-size: 0.82rem; }
+      .tag-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+      }
+      .tag-pill { flex-shrink: 0; padding: 6px 12px; }
+      .day-header h2 { font-size: 1.25rem; }
+      .q-card { padding: 16px 14px; border-radius: 12px; min-width: 0; overflow-wrap: break-word; }
+      .q-title { font-size: 1.05rem; }
+      pre { font-size: 0.78rem; padding: 12px; }
     }
   </style>
 </head>
 <body>
   <div id="progress-bar"></div>
+  <div class="backdrop" id="backdrop"></div>
   <div class="layout">
     <aside id="sidebar">
       <div class="brand">
@@ -494,6 +532,7 @@
           state.selectedDayIndex = idx;
           state.selectedTag = 'All';
           document.getElementById('sidebar').classList.remove('open');
+          document.getElementById('backdrop').classList.remove('open');
           renderAll();
         };
         list.appendChild(btn);
@@ -649,6 +688,11 @@
     };
     document.getElementById('menu-btn').onclick = () => {
       document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('backdrop').classList.toggle('open');
+    };
+    document.getElementById('backdrop').onclick = () => {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('backdrop').classList.remove('open');
     };
     document.querySelectorAll('[data-theme-btn]').forEach(btn => {
       btn.onclick = () => {
