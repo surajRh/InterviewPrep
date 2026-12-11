@@ -88,27 +88,40 @@ Include 6 to 7 questions ordered from Easy -> Medium -> Hard:
 - 1 Senior SDET behavioral / leadership or cross-cutting question
 `;
 
-const model = 'gemini-3.5-flash-lite';
-const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+const attempts = [
+  { model: 'gemini-2.5-flash-lite', useSearch: true },
+  { model: 'gemini-2.5-flash-lite', useSearch: false },
+  { model: 'gemini-3.5-flash-lite', useSearch: false },
+];
 
-const res = await fetch(url, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
+let data = null;
+let lastErr = '';
+for (const { model, useSearch } of attempts) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const body = {
     contents: [{ parts: [{ text: prompt }] }],
-    tools: [{ google_search: {} }],
-    generationConfig: {
-      temperature: 0.7,
-    },
-  }),
-});
+    generationConfig: { temperature: 0.7 },
+  };
+  if (useSearch) body.tools = [{ google_search: {} }];
 
-if (!res.ok) {
-  const errText = await res.text();
-  throw new Error(`Gemini API error ${res.status}: ${errText}`);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (res.ok) {
+    data = await res.json();
+    console.log(`Succeeded with ${model} (search=${useSearch})`);
+    break;
+  }
+  lastErr = `Gemini API error ${res.status} (${model}, search=${useSearch}): ${await res.text()}`;
+  console.warn(lastErr);
 }
 
-const data = await res.json();
+if (!data) {
+  throw new Error(lastErr);
+}
 const rawText = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
 const withoutFences = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
 const firstBrace = withoutFences.indexOf('{');
