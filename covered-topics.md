@@ -20,3 +20,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] Write a JavaScript/TypeScript utility function that retries an async operation (like an API fetch or flaky element query) a specified number of times with an exponential backoff delay.
 - [Hard] How do you lead a QA organization through a migration from legacy Selenium/Java/TestNG to Playwright/TypeScript without halting feature delivery or team velocity?
 - [Medium] Real-life CI/CD & API debugging (404 deprecation, 429 quota fallback, encrypted GitHub Secrets)
+
+## 2026-12-13 (Day 3)
+- [Easy] How do you interact with elements encapsulated inside a Shadow DOM or standard iframes in Playwright, and how do built-in locators behave across shadow boundaries?
+- [Medium] How can you leverage TypeScript generics to create a type-safe form filler utility method in a Page Object Model that accepts an interface matching the target form's schema?
+- [Medium] How do you structure custom test steps using `test.step()` to improve Playwright HTML report readability and trace debugging in CI pipelines?
+- [Medium] How does Playwright's built-in `toHaveScreenshot()` work, and how do you handle flaky visual comparisons caused by dynamic content or font rendering differences in CI?
+- [Medium] Write a TypeScript utility function that takes an array of async tasks (functions returning promises) and executes them in parallel with a specified concurrency limit, returning their results.
+- [Hard] As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you handle the architectural shift in test data management and parallel execution scaling?

@@ -353,7 +353,7 @@ window.PREP_DAYS = [
         "whyAsked": "Behavioral + technical bar-raiser question. Interviewers want proof you can diagnose real production/CI failures from logs, handle secrets safely, and build resilient fallbacks rather than giving up.",
         "conceptBrief": "• What: Systematic root-cause debugging of CI/CD pipelines (HTTP 404 model deprecation, HTTP 429 rate-limit/quota exhaustion, and encrypted secrets).\n• Why: External APIs and CI runners fail in ways local machines don't—resilient automation needs fallback paths and secure credential handling.\n• How: Inspect CI step logs, store keys in encrypted GitHub Secrets, and implement an ordered fallback loop across models/capabilities.",
         "technicalAnswer": "When automating a daily GitHub Actions + GitHub Pages pipeline that called an external LLM API, two real-world failures surfaced in CI:\n1) HTTP 404 (NOT_FOUND): The initially configured model endpoint was deprecated for new API keys.\n2) HTTP 429 (RESOURCE_EXHAUSTED): After upgrading the model, free-tier quota limits were exceeded when search grounding was enabled.\n\nResolution: Kept the API key encrypted in GitHub Repository Secrets (never committed to code or exposed in public repo logs), and refactored the Node.js runner to iterate through an ordered fallback list of models and feature flags (`useSearch: true` -> `useSearch: false`) before failing, plus resilient JSON extraction.",
-        "code": "// Ordered fallback pattern for resilient CI/API integrations\nconst attempts = [\n  { model: 'gemini-2.5-flash-lite', useSearch: true },\n  { model: 'gemini-2.5-flash-lite', useSearch: false },\n  { model: 'gemini-3.5-flash-lite', useSearch: false },\n];\n\nfor (const { model, useSearch } of attempts) {\n  const res = await fetch(endpointFor(model), {\n    method: 'POST',\n    body: JSON.stringify(buildPayload(prompt, useSearch)),\n  });\n  if (res.ok) return await res.json();\n  console.warn(\`Attempt failed (\${res.status}) for \${model} search=\${useSearch}\`);\n}",
+        "code": "// Ordered fallback pattern for resilient CI/API integrations\nconst attempts = [\n  { model: 'gemini-2.5-flash-lite', useSearch: true },\n  { model: 'gemini-2.5-flash-lite', useSearch: false },\n  { model: 'gemini-3.5-flash-lite', useSearch: false },\n];\n\nfor (const { model, useSearch } of attempts) {\n  const res = await fetch(endpointFor(model), {\n    method: 'POST',\n    body: JSON.stringify(buildPayload(prompt, useSearch)),\n  });\n  if (res.ok) return await res.json();\n  console.warn(`Attempt failed (${res.status}) for ${model} search=${useSearch}`);\n}",
         "pitfalls": [
           "Hardcoding API keys or tokens in repo files or workflow YAML instead of encrypted CI Secrets.",
           "Assuming a single API endpoint or free-tier quota will never deprecate or throttle in unattended cron jobs."
@@ -362,6 +362,153 @@ window.PREP_DAYS = [
         "followUps": [
           "How do you ensure GitHub Secrets aren't leaked in pull requests from forks or CI logs?",
           "How would you add alerting (Slack/email) if all fallback attempts fail?"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "dayNumber": 3,
+    "title": "Advanced Locators, Shadow DOM, TypeScript Generics & Test Organization",
+    "summary": "Deep-dive into complex element location strategies (Shadow DOM/iframes), strict TypeScript generics for POM design, and advanced test execution structuring.",
+    "coachTip": "Mini-lab: Write a generic TypeScript helper method for a Page Object Model that handles dynamic dropdown selection across standard HTML selects, custom div-based dropdowns, and Shadow DOM elements. Interview position: Highlight how your 5+ years of Selenium/Java framework architecture experience at Vanguard allows you to build robust, type-safe Playwright frameworks from scratch rather than just writing basic scripts.",
+    "questions": [
+      {
+        "id": "2026-12-13-q1",
+        "tag": "Playwright Locators",
+        "difficulty": "Easy",
+        "sources": [
+          "Playwright Official Docs",
+          "Dev.to Playwright Guide"
+        ],
+        "question": "How do you interact with elements encapsulated inside a Shadow DOM or standard iframes in Playwright, and how do built-in locators behave across shadow boundaries?",
+        "whyAsked": "Modern web applications extensively use Web Components and Shadow DOM. Interviewers test if you know Playwright's native capability to pierce shadow roots automatically vs. older Selenium limitations.",
+        "conceptBrief": "• What: Playwright built-in locators (`page.locator()`) automatically pierce open shadow roots out-of-the-box without requiring explicit `executeScript` or `switchTo().frame()` commands.\n• Why: Simplifies test maintenance when dealing with micro-frontends or modern component libraries (like Shoelace, Lit, or Polymer).\n• How: Use standard locators for shadow DOM; for iframes, use `page.frameLocator('iframe-selector').locator('element')`.",
+        "technicalAnswer": "Playwright locators pierce open Shadow DOM by default. When writing a locator like `page.locator('my-custom-element button')`, Playwright traverses through the shadow root automatically. For iframes, however, you must explicitly use `page.frameLocator()` to create a scoping context before locating elements inside the frame.",
+        "code": "// Shadow DOM is pierced automatically\nawait page.locator('user-card shadow-button').click();\n\n// Iframe requires explicit frameLocator\nconst iframeButton = page.frameLocator('#payment-iframe').locator('#submit-btn');\nawait iframeButton.click();",
+        "pitfalls": [
+          "Trying to use driver.switchTo().frame() equivalent methods which do not exist in Playwright.",
+          "Assuming closed shadow roots can be pierced natively (closed shadow DOM restricts traversal)."
+        ],
+        "howToAnswer": "At Vanguard, dealing with modern design systems and secure payment widgets meant handling Shadow DOM and iframes regularly. In Playwright, standard locators pierce open shadow roots automatically, saving us from writing custom JS executors like we used to in Selenium. For iframes, `frameLocator` maintains strict auto-waiting and retryability.",
+        "followUps": [
+          "How do you handle closed shadow DOM in Playwright?",
+          "Can you chain multiple frame locators if an iframe is nested inside another iframe?"
+        ]
+      },
+      {
+        "id": "2026-12-13-q2",
+        "tag": "TypeScript Generics",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "InterviewBit SDET"
+        ],
+        "question": "How can you leverage TypeScript generics to create a type-safe form filler utility method in a Page Object Model that accepts an interface matching the target form's schema?",
+        "whyAsked": "Evaluates your ability to write scalable, type-safe TypeScript code for enterprise test automation frameworks rather than relying on `any` types.",
+        "conceptBrief": "• What: Using TS Generics (`<T>`) to bind form data interfaces to POM action methods.\n• Why: Ensures compile-time safety, preventing typos in field names and incorrect value types when test writers pass payload objects.\n• How: Define a generic function `fillForm<T extends Record<string, any>>(formData: T): Promise<void>` inside your base Page class.",
+        "technicalAnswer": "TypeScript generics allow functions and classes to operate over types rather than primitive values. By constraining the generic parameter `T` to a record type, you can map keys directly to locator lookups or input actions, ensuring IDE autocomplete works seamlessly.",
+        "code": "export class BasePage {\n  constructor(protected page: Page) {}\n\n  async fillForm<T extends Record<string, string | boolean>>(formData: T): Promise<void> {\n    for (const [key, value] of Object.entries(formData)) {\n      const locator = this.page.locator(`[data-testid=\"${key}\"]`);\n      if (typeof value === 'boolean') {\n        if (value) await locator.check();\n        else await locator.uncheck();\n      } else {\n        await locator.fill(value);\n      }\n    }\n  }\n}",
+        "pitfalls": [
+          "Using `any` type for payload objects, defeating the purpose of TypeScript.",
+          "Not handling non-string form elements like dropdowns or checkboxes in the generic mapper."
+        ],
+        "howToAnswer": "Transitioning from Java generics in Selenium to TypeScript generics was straightforward. At Vanguard, we use generic form fillers typed against entity interfaces so that if a developer renames a form field in the codebase, TypeScript catches the mismatch at compile time before CI/CD runs.",
+        "followUps": [
+          "How would you extend this generic method to handle complex nested form objects?",
+          "What are keyof constraints in TypeScript and how do they improve locator mapping?"
+        ]
+      },
+      {
+        "id": "2026-12-13-q3",
+        "tag": "Test Reporting & Debugging",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright GitHub Discussions",
+          "Reddit r/QualityAssurance"
+        ],
+        "question": "How do you structure custom test steps using `test.step()` to improve Playwright HTML report readability and trace debugging in CI pipelines?",
+        "whyAsked": "Interviewers want to see how you maintain test visibility when running large test suites in headless CI/CD environments.",
+        "conceptBrief": "• What: `test.step()` groups logical actions within a test case into hierarchical steps in the HTML report and Trace Viewer.\n• Why: Drastically reduces debugging time in CI by pinpointing the exact business action that failed.\n• How: Wrap logical flows like `await test.step('Enter login credentials', async () => { ... })`.",
+        "technicalAnswer": "The `test.step()` API structures test execution into named blocks. These blocks appear as nested expandable sections in the Playwright HTML report and Trace Viewer, capturing screenshots and network logs specifically tied to that step.",
+        "code": "test('Complete fund transfer flow', async ({ page }) => {\n  const dashboard = new DashboardPage(page);\n\n  await test.step('Navigate to Transfer Portal', async () => {\n    await dashboard.navigateToTransfer();\n  });\n\n  await test.step('Submit transfer details', async () => {\n    await dashboard.fillTransferForm({ account: '12345', amount: '500' });\n    await dashboard.confirmTransfer();\n  });\n});",
+        "pitfalls": [
+          "Over-fragmenting tests with too many microscopic steps that clutter the report.",
+          "Failing to return promises inside `test.step` callback functions."
+        ],
+        "howToAnswer": "When scaling automation across distributed teams, report readability is vital. I enforce `test.step()` wrapping in our framework guidelines. When a test fails in Jenkins, QA engineers and developers can immediately look at the trace viewer step tree rather than parsing raw console logs.",
+        "followUps": [
+          "Can `test.step` be nested recursively? What is the impact on reporting?",
+          "How do you attach custom artifacts to a failed test step programmatically?"
+        ]
+      },
+      {
+        "id": "2026-12-13-q4",
+        "tag": "Visual Regression Testing",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Docs",
+          "Medium SDET Articles"
+        ],
+        "question": "How does Playwright's built-in `toHaveScreenshot()` work, and how do you handle flaky visual comparisons caused by dynamic content or font rendering differences in CI?",
+        "whyAsked": "Visual validation is a standard requirement for financial portals and enterprise UI dashboards where layout regression is critical.",
+        "conceptBrief": "• What: `expect(page).toHaveScreenshot()` captures a pixel-by-pixel snapshot and compares it against a baseline image.\n• Why: Detects unintended CSS regressions that functional selectors miss.\n• How: Mask dynamic elements using `mask: [page.locator('.timestamp')]` and configure acceptable pixel difference thresholds.",
+        "technicalAnswer": "Playwright performs pixel-level visual comparisons using PNG baselines stored in the repository. To combat flakiness from dynamic content (like timestamps or live stock tickers), you pass configuration options such as `mask` to paint elements black before capture, or adjust `maxDiffPixelRatio` and `threshold`.",
+        "code": "await expect(page.locator('.portfolio-summary')).toHaveScreenshot('portfolio-dashboard.png', {\n  mask: [page.locator('.live-clock'), page.locator('.market-status')],\n  maxDiffPixelRatio: 0.01,\n  threshold: 0.2\n});",
+        "pitfalls": [
+          "Comparing screenshots across different operating systems (e.g., macOS local vs. Linux CI containers) without Docker standardization.",
+          "Failing to mask dynamic elements, leading to constant visual test flakiness."
+        ],
+        "howToAnswer": "At Vanguard, visual accuracy is crucial for client portals. We use Playwright's `toHaveScreenshot` combined with standardized Docker containers in CI to eliminate OS font rendering discrepancies. We aggressively mask out volatile elements like timestamps to maintain zero false positives.",
+        "followUps": [
+          "How do you update baseline screenshots when a legitimate UI redesign occurs?",
+          "What is the difference between element-level and full-page screenshot assertions?"
+        ]
+      },
+      {
+        "id": "2026-12-13-q5",
+        "tag": "JS/TS Coding & Async",
+        "difficulty": "Medium",
+        "sources": [
+          "JavaScript.info",
+          "Frontend Masters TS Interview"
+        ],
+        "question": "Write a TypeScript utility function that takes an array of async tasks (functions returning promises) and executes them in parallel with a specified concurrency limit, returning their results.",
+        "whyAsked": "Tests advanced JavaScript asynchronous programming concepts, closures, and concurrency control frequently required in custom API test runners or data seeding utilities.",
+        "conceptBrief": "• What: Throttling parallel Promise execution to avoid overwhelming backend APIs or hitting rate limits.\n• Why: Pure `Promise.all()` fires everything at once (causing 429 errors), while sequential execution is too slow.\n• How: Maintain an active pool counter and queue iterator to process tasks up to the concurrency limit.",
+        "technicalAnswer": "To implement concurrency limiting in TypeScript, you can create a pool mechanism that spawns up to `n` workers. As each promise resolves, the next task from the queue is immediately pulled and executed until all tasks complete.",
+        "code": "async function promisePool<T>(\n  tasks: (() => Promise<T>)[],\n  limit: number\n): Promise<T[]> {\n  const results: T[] = [];\n  let index = 0;\n\n  async function worker(): Promise<void> {\n    while (index < tasks.length) {\n      const currentIndex = index++;\n      results[currentIndex] = await tasks[currentIndex]();\n    }\n  }\n\n  const workers = Array(Math.min(limit, tasks.length))\n    .fill(null)\n    .map(() => worker());\n\n  await Promise.all(workers);\n  return results;\n}",
+        "pitfalls": [
+          "Not handling rejections properly, which can cause unhandled promise rejections or hang the pool.",
+          "Race conditions when mutating the shared results array (though JS single-threaded event loop per async turn usually prevents array index corruption here)."
+        ],
+        "howToAnswer": "When setting up synthetic test data seeding against microservices, firing 500 API requests via `Promise.all` triggers rate limiters (HTTP 429). I wrote custom concurrency pooling utilities in TypeScript to safely throttle requests, ensuring high performance without overwhelming our test environments.",
+        "followUps": [
+          "How would you modify this function to abort all remaining tasks if one task throws an unhandled error?",
+          "How does this compare to `Promise.allSettled()`?"
+        ]
+      },
+      {
+        "id": "2026-12-13-q6",
+        "tag": "SDET Architecture & Leadership",
+        "difficulty": "Hard",
+        "sources": [
+          "Vanguard Engineering Standards",
+          "Leading QA Transformation Panels"
+        ],
+        "question": "As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you handle the architectural shift in test data management and parallel execution scaling?",
+        "whyAsked": "Evaluates strategic enterprise thinking, risk management, and your ability to design robust distributed testing infrastructure at scale.",
+        "conceptBrief": "• What: Transitioning enterprise TDM (Test Data Management) and grid infrastructure from Selenium Grid to Playwright's native runner and sharding.\n• Why: Selenium relies heavily on external Grid infrastructure and complex database state setups; Playwright offers built-in API testing, storageState reuse, and native CI sharding.\n• How: Establish hybrid execution phases, build API-driven test data setup helpers in TypeScript, and implement CI/CD matrix sharding.",
+        "technicalAnswer": "Migrating requires a phased strategy: 1) Freeze legacy Selenium test additions while building foundational TypeScript Playwright fixtures. 2) Replace expensive DB seeding with fast API request context data injection (`request.post()`). 3) Utilize Playwright's native `--shard=x/y` in GitHub Actions or Jenkins parallel pipelines combined with blob report merging to cut execution time by 70%.",
+        "code": "// Example of API test data seeding fixture in Playwright TS\nimport { test as base } from '@playwright/test';\n\nexport const test = base.extend({\n  authenticatedUser: async ({ request }, use) => {\n    const response = await request.post('/api/v1/auth/token', {\n      data: { user: 'test_admin', pass: process.env.ADMIN_PASS }\n    });\n    const { token } = await response.json();\n    // Pass token or storageState to test\n    await use(token);\n  }\n});",
+        "pitfalls": [
+          "Attempting a 'big bang' migration where all legacy tests are rewritten at once, halting feature delivery.",
+          "Ignoring team upskilling from Java/TestNG paradigms to TypeScript asynchronous event-driven models."
+        ],
+        "howToAnswer": "At Vanguard, when evaluating framework upgrades, I advocate for value-driven migration. We don't rewrite old flaky tests 1:1; we retire them and implement core user journeys in Playwright using TypeScript and API-driven data seeding. By leveraging Playwright's native sharding and storageState reuse, we slashed test suite execution times from 45 minutes to under 8 minutes in CI.",
+        "followUps": [
+          "How do you measure ROI on an automation framework migration to stakeholders?",
+          "How do you handle team resistance when shifting from Java to TypeScript?"
         ]
       }
     ]
