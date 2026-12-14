@@ -512,5 +512,157 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-15",
+    "dayNumber": 4,
+    "title": "CDP Tracing, WebSockets/SSE, and Advanced TypeScript Generics for POM",
+    "summary": "Mastering Chrome DevTools Protocol (CDP) diagnostics, real-time event streaming testing (WebSockets/SSE), strict TypeScript generics for scalable POM architectures, and SDET leadership strategies.",
+    "coachTip": "Mini-Lab: Open a Playwright TypeScript project and write a utility that hooks into `page.on('websocket', ...)` to capture and assert real-time financial ticker payloads, then attach a custom CDP performance tracing session using `chromium.connectOverCDP()` or browser-level tracing. For your interview script: always ground your answers in your 5+ years of scaling enterprise frameworks at Vanguard/Infosys, positioning your recent Playwright + TS mastery as a natural evolution of your SDET architecture experience.",
+    "questions": [
+      {
+        "id": "2026-12-15-q1",
+        "tag": "Playwright + TS Basics",
+        "difficulty": "Easy",
+        "sources": [
+          "Playwright Official Docs",
+          "GitHub Discussions",
+          "InterviewBit"
+        ],
+        "question": "How do you handle multi-tab interactions and popup windows in Playwright using TypeScript, and why is this architecturally different from Selenium's driver.switchTo().window()?",
+        "whyAsked": "Interviewers test if you understand Playwright's asynchronous event-driven model versus Selenium's synchronous window-handle switching paradigm.",
+        "conceptBrief": "• What: Playwright treats new tabs and popups as independent Page instances spawned from browser context events.\n• Why: Eliminates flaky window handle tracking and synchronization races common in Selenium.\n• How: Use Promise.all([ context.waitForEvent('page'), element.click() ]) to capture the new page instance safely.",
+        "technicalAnswer": "In Selenium, you must retrieve all window handles and explicitly call driver.switchTo().window(handle), which is prone to race conditions if the window opens asynchronously. In Playwright, popups and new tabs are handled via event listeners on the BrowserContext or Page. By using `context.waitForEvent('page')` concurrently with the action that triggers the popup (like clicking a link with target='_blank'), Playwright guarantees you capture the exact newly created Page object without polling window handles.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('handle popup window securely', async ({ page }) => {\n  await page.goto('https://example.com/dashboard');\n  \n  // Wait for the new page event while triggering the click action\n  const [popup] = await Promise.all([\n    page.waitForEvent('page'),\n    page.click('text=Open Statement PDF')\n  ]);\n  \n  await popup.waitForLoadState();\n  expect(popup.url()).toContain('/statements/');\n  await popup.close();\n});",
+        "pitfalls": [
+          "Calling waitForEvent AFTER clicking the element, leading to unhandled event timeouts.",
+          "Forgetting to wait for `popup.waitForLoadState()` before asserting elements on the new page."
+        ],
+        "howToAnswer": "At Vanguard, when testing account statements that open in secure new tabs, we abandoned Selenium's brittle window-handle array indexing. Instead, I explain how Playwright's `context.waitForEvent('page')` combined with `Promise.all` synchronously binds the trigger action to the new page capture, ensuring zero race conditions in CI pipelines.",
+        "followUps": [
+          "How do you share authentication state between the parent page and the newly spawned popup tab?",
+          "What happens if a popup opens as a popup window vs a new browser tab in Playwright?"
+        ]
+      },
+      {
+        "id": "2026-12-15-q2",
+        "tag": "Network & Real-Time Testing",
+        "difficulty": "Medium",
+        "sources": [
+          "StackOverflow",
+          "Medium Playwright Publication",
+          "AmbitionBox"
+        ],
+        "question": "How do you intercept, monitor, and mock WebSockets and Server-Sent Events (SSE) in Playwright during automated API and UI testing?",
+        "whyAsked": "Modern financial and trading applications rely heavily on real-time data streaming (WebSockets/SSE). Interviewers want to know how you test async data feeds.",
+        "conceptBrief": "• What: Listening to and intercepting persistent WebSocket frames or SSE streams using Playwright event listeners (`page.on('websocket')`).\n• Why: Traditional HTTP request interception (`page.route`) cannot capture bidirectional WebSocket frames or long-lived event streams.\n• How: Attach event handlers to the websocket object to inspect or assert sent and received messages.",
+        "technicalAnswer": "While `page.route` is ideal for HTTP request/response interception, WebSockets require protocol-level event handling because they maintain a persistent TCP connection. Playwright allows you to listen to the `websocket` event on the Page object. Once captured, you can listen to `framereceived` and `framesent` events to inspect payloads in real-time or simulate network conditions by mocking server frames in specialized test scenarios.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('intercept and assert WebSocket stock ticker data', async ({ page }) => {\n  let wsMessageReceived = false;\n\n  page.on('websocket', ws => {\n    console.log(`WebSocket opened: ${ws.url()}`);\n    \n    ws.on('framereceived', frame => {\n      const data = JSON.parse(frame.payload);\n      if (data.symbol === 'Vanguard_Fund' && data.price) {\n        wsMessageReceived = true;\n      }\n    });\n  });\n\n  await page.goto('https://investor.vanguard.com/market-data');\n  await expect.poll(() => wsMessageReceived).toBeTruthy();\n});",
+        "pitfalls": [
+          "Attempting to use `page.route()` directly on WebSocket handshake URLs to modify frame payloads.",
+          "Not handling JSON parsing errors when non-JSON ping/pong frames are transmitted over the WebSocket."
+        ],
+        "howToAnswer": "When testing real-time portfolio tickers and streaming quotes at Vanguard, standard HTTP mocking isn't enough. I explain how we use Playwright's `page.on('websocket')` listeners to inspect bidirectional frames, ensuring our UI correctly reflects live market data without relying on brittle polling intervals.",
+        "followUps": [
+          "How would you simulate a dropped WebSocket connection in Playwright to test application reconnection logic?",
+          "How do Server-Sent Events (SSE) differ from WebSockets in terms of Playwright network monitoring?"
+        ]
+      },
+      {
+        "id": "2026-12-15-q3",
+        "tag": "TypeScript & POM Design",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Enterprise SDET Interviews",
+          "GitHub Playwright Samples"
+        ],
+        "question": "How can you leverage advanced TypeScript generics and mapped types to enforce strict compile-time type safety for Page Object Model form fillers?",
+        "whyAsked": "Senior SDET roles require deep TypeScript proficiency beyond basic interfaces, ensuring test frameworks prevent runtime schema mismatches during refactoring.",
+        "conceptBrief": "• What: Using TypeScript generics (`<T>`) and keyof constraints to map form fields to strongly typed input schemas.\n• Why: Ensures that any incorrect field name or invalid value type passed to a POM method fails at compile time rather than failing in CI.\n• How: Define a generic fillForm<T>(schema: T) method where keys strictly match form element identifiers.",
+        "technicalAnswer": "By applying TypeScript generics with keyof constraints (`T extends Record<string, string | number | boolean>`), we can design a robust Page Object Model method. This enforces that the object passed into a form-filling utility contains only valid field keys corresponding to the form schema, providing instant IntelliSense and preventing typo bugs across large test suites.",
+        "code": "import { Page } from '@playwright/test';\n\ninterface AccountFormSchema {\n  accountHolder: string;\n  routingNumber: string;\n  accountType: 'Checking' | 'Savings';\n  agreeToTerms: boolean;\n}\n\nexport class BasePage {\n  constructor(protected page: Page) {}\n\n  async fillTypedForm<T extends Record<string, any>>(schema: T, fieldMap: Record<keyof T, string>): Promise<void> {\n    for (const [key, value] of Object.entries(schema)) {\n      const selector = fieldMap[key as keyof T];\n      const element = this.page.locator(selector);\n      \n      if (typeof value === 'boolean') {\n        if (value) await element.check();\n        else await element.uncheck();\n      } else if (typeof value === 'string' || typeof value === 'number') {\n        await element.fill(String(value));\n      }\n    }\n  }\n}",
+        "pitfalls": [
+          "Overcomplicating generic constraints, making the POM unreadable for junior automation engineers.",
+          "Failing to handle dropdown select elements separately from standard text input fields."
+        ],
+        "howToAnswer": "In our TypeScript migration at Vanguard, I introduced generic POM utility wrappers constrained by strict interfaces. This prevents engineers from passing invalid property names during payload generation, catching configuration errors at compile-time and reducing maintenance overhead across hundreds of financial test scripts.",
+        "followUps": [
+          "How do you extend this generic pattern to handle nested form objects or dynamic multi-step wizards?",
+          "What is the difference between `keyof T` and `Record<string, unknown>` in strict TypeScript configuration?"
+        ]
+      },
+      {
+        "id": "2026-12-15-q4",
+        "tag": "Performance & Diagnostics",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright CDP Docs",
+          "Advanced SDET Interview Questions",
+          "Reddit r/QualityAssurance"
+        ],
+        "question": "How do you capture memory leaks and performance metrics in Playwright using Chrome DevTools Protocol (CDP) sessions?",
+        "whyAsked": "Senior SDETs are expected to extend functional test suites into non-functional performance and memory diagnostics during CI execution.",
+        "conceptBrief": "• What: Establishing a direct CDP session using `page.context().newCDPSession(page)` to execute low-level browser diagnostics.\n• Why: Allows programmatic collection of JS heap memory usage, CPU profiling, and network bandwidth without external heavy profilers.\n• How: Send performance domain commands like `Performance.getMetrics` or `HeapProfiler.takeHeapSnapshot` during test runs.",
+        "technicalAnswer": "Playwright provides first-class access to the Chrome DevTools Protocol via `browserContext.newCDPSession(page)`. This allows SDETs to programmatically query browser internals. For instance, before and after executing a heavy workflow (like generating a complex financial report), you can invoke `HeapProfiler` or `Performance.getMetrics` to detect memory leaks and assert that heap size does not exceed established performance budgets.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('detect memory leaks using CDP session', async ({ page }) => {\n  const client = await page.context().newCDPSession(page);\n  await client.send('Performance.enable');\n  \n  await page.goto('https://investor.vanguard.com/portfolios');\n  \n  const initialMetrics = await client.send('Performance.getMetrics');\n  const initialHeap = initialMetrics.metrics.find(m => m.name === 'JSHeapUsedSize')?.value || 0;\n\n  // Perform memory-intensive user interactions\n  for (let i = 0; i < 5; i++) {\n    await page.click('#load-more-transactions');\n    await page.waitForLoadState('networkidle');\n  }\n\n  const finalMetrics = await client.send('Performance.getMetrics');\n  const finalHeap = finalMetrics.metrics.find(m => m.name === 'JSHeapUsedSize')?.value || 0;\n\n  // Assert memory growth remains within acceptable threshold (e.g., < 20MB growth)\n  const growthMB = (finalHeap - initialHeap) / (1024 * 1024);\n  console.log(`JS Heap Growth: ${growthMB.toFixed(2)} MB`);\n  expect(growthMB).toBeLessThan(20);\n});",
+        "pitfalls": [
+          "Forgetting to call `.detach()` on the CDP session after test completion, causing resource leaks.",
+          "Relying solely on local CDP metrics without accounting for CI runner CPU throttling variations."
+        ],
+        "howToAnswer": "When we noticed sporadic browser sluggishness in our React-based wealth dashboard at Vanguard, I integrated CDP tracing directly into our Playwright test suite. By capturing JS heap metrics pre- and post-interaction via `newCDPSession`, we established automated memory leak regression gates in our CI pipeline.",
+        "followUps": [
+          "How do you collect and store Lighthouse performance audit scores programmatically within Playwright?",
+          "What are the limitations of running CDP commands when executing tests across WebKit or Firefox?"
+        ]
+      },
+      {
+        "id": "2026-12-15-q5",
+        "tag": "Coding / JS-TS Async",
+        "difficulty": "Medium",
+        "sources": [
+          "LeetCode JS/TS",
+          "Frontend Masters",
+          "SDET Coding Rounds"
+        ],
+        "question": "Write a TypeScript function that implements a rate-limited task queue (worker pool) to execute an array of async functions with a maximum concurrency limit.",
+        "whyAsked": "Common SDET coding challenge testing deep async/await comprehension, Promise management, and concurrency control without overwhelming API gateways.",
+        "conceptBrief": "• What: A queue processor that executes up to N async tasks simultaneously and spawns new tasks as previous ones settle.\n• Why: Essential for parallel API test seeding or data setup where hammering servers with unbounded Promise.all causes 429 Rate Limit errors.\n• How: Maintain an active worker counter, slice task chunks, or recursively chain promise resolution.",
+        "technicalAnswer": "To execute asynchronous tasks with concurrency limits, we manage a queue index pointer or an active worker pool. As each promise resolves, the next task in the queue is immediately triggered until all tasks are completed. This pattern is crucial for SDETs when seeding test databases or executing thousands of parallel API verification calls without triggering rate limiters.",
+        "code": "async function promisePool<T>(tasks: (() => Promise<T>)[], concurrency: number): Promise<T[]> {\n  const results: T[] = [];\n  let currentIndex = 0;\n\n  async function worker(): Promise<void> {\n    while (currentIndex < tasks.length) {\n      const taskIndex = currentIndex++;\n      try {\n        results[taskIndex] = await tasks[taskIndex]();\n      } catch (error) {\n        throw new Error(`Task ${taskIndex} failed: ${error}`);\n      }\n    }\n  }\n\n  const workers = Array(Math.min(concurrency, tasks.length))\n    .fill(null)\n    .map(() => worker());\n\n  await Promise.all(workers);\n  return results;\n}",
+        "pitfalls": [
+          "Using `Promise.all` on thousands of tasks simultaneously, exhausting system sockets or hitting API rate limits.",
+          "Failing to preserve the exact result ordering when tasks finish out of sequence."
+        ],
+        "howToAnswer": "In our AI-driven testing framework, when we spin up parallel agents to seed test accounts or run API fuzzing, unbounded concurrency leads to 429 Too Many Requests errors. I wrote a rate-limited worker pool utility in TypeScript that controls concurrency while collecting ordered results, ensuring stable test data setup.",
+        "followUps": [
+          "How would you modify this function to support automatic retries with exponential backoff for failed tasks?",
+          "How does this compare to using p-limit npm package in enterprise projects?"
+        ]
+      },
+      {
+        "id": "2026-12-15-q6",
+        "tag": "SDET Leadership & Strategy",
+        "difficulty": "Hard",
+        "sources": [
+          "Vanguard/Infosys Enterprise SDET Interviews",
+          "Engineering Leadership Panels"
+        ],
+        "question": "As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you architect a phased rollout strategy that maintains zero regression coverage gaps and successfully upskills Java-heavy automation teams?",
+        "whyAsked": "Evaluates strategic enterprise vision, risk mitigation, change management, and technical leadership across large engineering organizations.",
+        "conceptBrief": "• What: A structured framework migration blueprint encompassing dual-running, capability building, and gradual test suite conversion.\n• Why: Enterprise migrations fail if done as a 'big bang' rewrite due to loss of regression coverage and team resistance.\n• How: Establish architectural guardrails, build TS enablement workshops, convert high-value regression pipelines first, and measure ROI via flaky test reduction.",
+        "technicalAnswer": "Leading an enterprise migration requires a pragmatic, risk-mitigated approach rather than a disruptive big-bang rewrite. 1) Assessment & Proof of Concept: Establish core Playwright/TS base architecture and CI/CD sharding templates alongside existing Selenium suites. 2) Pilot Teams: Migrate high-risk, flaky Selenium regression suites (e.g., authentication & account dashboard flows) to Playwright to demonstrate immediate ROI in execution speed and stability. 3) Enablement: Conduct hands-on TypeScript and async/await workshops for Java/Selenium engineers, leveraging structural similarities (OOP, POM patterns). 4) Dual-Running & Cutover: Run pipelines in parallel for one release cycle before decommissioning legacy Selenium grids.",
+        "code": "// Enterprise Migration Phase Metric Tracking Example\ninterface MigrationKPI {\n  totalTestCount: number;\n  playwrightConverted: number;\n  averageExecutionTimeSeleniumMinutes: number;\n  averageExecutionTimePlaywrightMinutes: number;\n  flakyRatePercentage: number;\n}\n\n// Used in SDET steering committee reporting dashboards",
+        "pitfalls": [
+          "Forcing a big-bang migration that halts new feature delivery and alienates product engineering teams.",
+          "Neglecting training on asynchronous JavaScript/TypeScript concepts for engineers transitioning from synchronous Java."
+        ],
+        "howToAnswer": "Drawing from my experience across Infosys and Vanguard, when migrating large-scale financial test suites, I champion a phased pilot approach. We don't stop feature delivery; instead, we identify high-flakiness Selenium suites, prove Playwright's stability gains, upskill engineers through structured TypeScript enablement sessions, and systematically cut over while tracking execution speed and flakiness reduction KPIs.",
+        "followUps": [
+          "How do you handle reporting unification when both Selenium and Playwright test suites are running concurrently during the transition period?",
+          "What metrics do you present to engineering leadership to justify the time and resource investment of a framework migration?"
+        ]
+      }
+    ]
   }
 ];

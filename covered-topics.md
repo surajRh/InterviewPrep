@@ -28,3 +28,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How does Playwright's built-in `toHaveScreenshot()` work, and how do you handle flaky visual comparisons caused by dynamic content or font rendering differences in CI?
 - [Medium] Write a TypeScript utility function that takes an array of async tasks (functions returning promises) and executes them in parallel with a specified concurrency limit, returning their results.
 - [Hard] As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you handle the architectural shift in test data management and parallel execution scaling?
+
+## 2026-12-15 (Day 4)
+- [Easy] How do you handle multi-tab interactions and popup windows in Playwright using TypeScript, and why is this architecturally different from Selenium's driver.switchTo().window()?
+- [Medium] How do you intercept, monitor, and mock WebSockets and Server-Sent Events (SSE) in Playwright during automated API and UI testing?
+- [Medium] How can you leverage advanced TypeScript generics and mapped types to enforce strict compile-time type safety for Page Object Model form fillers?
+- [Medium] How do you capture memory leaks and performance metrics in Playwright using Chrome DevTools Protocol (CDP) sessions?
+- [Medium] Write a TypeScript function that implements a rate-limited task queue (worker pool) to execute an array of async functions with a maximum concurrency limit.
+- [Hard] As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you architect a phased rollout strategy that maintains zero regression coverage gaps and successfully upskills Java-heavy automation teams?
