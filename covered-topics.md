@@ -36,3 +36,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How do you capture memory leaks and performance metrics in Playwright using Chrome DevTools Protocol (CDP) sessions?
 - [Medium] Write a TypeScript function that implements a rate-limited task queue (worker pool) to execute an array of async functions with a maximum concurrency limit.
 - [Hard] As a Senior SDET leading a multi-team migration from Selenium/Java to Playwright/TypeScript, how do you architect a phased rollout strategy that maintains zero regression coverage gaps and successfully upskills Java-heavy automation teams?
+
+## 2026-12-16 (Day 5)
+- [Easy] How do you handle native browser dialogs (alert, confirm, prompt) in Playwright, and how does this differ from Selenium's alert handling?
+- [Easy] How do you upload single and multiple files in Playwright, including scenarios where the file input element is hidden in the DOM?
+- [Medium] How do you leverage TypeScript interfaces and union types to enforce strict validation on dropdown selections and multi-step form data in a Page Object Model?
+- [Medium] How do you interact with complex data grids (tables) in Playwright using locator filtering, and how does this compare to finding cells via XPath in Selenium?
+- [Medium] Write a TypeScript utility function that takes an array of asynchronous validator functions and runs them in sequence, stopping immediately and returning the first failure encountered (fail-fast execution).
+- [Hard] As a Senior SDET leading a transition from legacy Selenium to Playwright/TypeScript, how do you architect a shared framework library that supports multi-tenant UI configurations (e.g., Vanguard retail vs. institutional portals) without code duplication?

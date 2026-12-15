@@ -664,5 +664,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-16",
+    "dayNumber": 5,
+    "title": "Playwright Core Mechanics: Dropdowns, Alerts, File Uploads, and Advanced TypeScript Interfaces",
+    "summary": "Mastering non-standard browser controls, file handling, native dialogs, and robust TypeScript object modeling for Senior SDET interviews.",
+    "coachTip": "Mini-lab: Implement a reusable file upload fixture that handles hidden input tags and native OS file choosers simultaneously. In interviews, position yourself as a transition SDET leveraging your 5+ years of Java/Selenium architecture to build bulletproof, type-safe automation frameworks in Playwright + TypeScript.",
+    "questions": [
+      {
+        "id": "2026-12-16-q1",
+        "tag": "Playwright UI Interaction",
+        "difficulty": "Easy",
+        "sources": [
+          "Playwright Docs",
+          "Glassdoor SDET Interviews"
+        ],
+        "question": "How do you handle native browser dialogs (alert, confirm, prompt) in Playwright, and how does this differ from Selenium's alert handling?",
+        "whyAsked": "Interviewers test fundamental DOM event handling and asynchronous listener registration.",
+        "conceptBrief": "• What: Playwright requires registering a listener on the 'dialog' event before the action triggers the dialog.\n• Why: Unlike Selenium's synchronous driver.switchTo().alert(), Playwright uses an event-driven non-blocking model.\n• How: page.on('dialog', async dialog => await dialog.accept())",
+        "technicalAnswer": "In Playwright, dialogs are handled asynchronously by attaching an event listener to the Page object before the trigger action occurs. If you do not handle a dialog, Playwright automatically dismisses it by default to prevent tests from hanging. In Selenium, you had to explicitly switch context to the alert object. Playwright's event-driven approach is thread-safe and avoids synchronization flakiness.",
+        "code": "test('handle confirm dialog', async ({ page }) => {\n  page.once('dialog', async dialog => {\n    expect(dialog.type()).toBe('confirm');\n    expect(dialog.message()).toContain('Are you sure?');\n    await dialog.accept();\n  });\n  await page.getByRole('button', { name: 'Delete Account' }).click();\n});",
+        "pitfalls": [
+          "Registering the dialog listener after clicking the button, leading to unhandled dialog timeouts.",
+          "Forgetting to handle prompts with user input via dialog.accept('my-input')."
+        ],
+        "howToAnswer": "Explain the architectural shift from Selenium's synchronous alert context switching to Playwright's non-blocking event listener pattern, emphasizing test stability.",
+        "followUps": [
+          "How would you handle a prompt dialog requiring dynamic text input?",
+          "What happens if a dialog appears unexpectedly and no listener is registered?"
+        ]
+      },
+      {
+        "id": "2026-12-16-q2",
+        "tag": "Playwright UI Interaction",
+        "difficulty": "Easy",
+        "sources": [
+          "AmbitionBox",
+          "InterviewBit"
+        ],
+        "question": "How do you upload single and multiple files in Playwright, including scenarios where the file input element is hidden in the DOM?",
+        "whyAsked": "File uploads are notorious flaky points in enterprise web apps; interviewers check your knowledge of Playwright's setInputFiles API.",
+        "conceptBrief": "• What: Using page.locator('input[type=\"file\"]').setInputFiles()\n• Why: Playwright bypasses native OS file picker dialogs entirely by interacting directly with the DOM node.\n• How: Supports absolute file paths, Buffers, and multiple files out of the box.",
+        "technicalAnswer": "Playwright provides the `setInputFiles()` method which targets the file input element directly. Even if the `<input>` element has `display: none;` or is hidden behind a custom dropzone, Playwright can still set files on it. For drag-and-drop file upload zones that do not expose a standard file input, Playwright handles this via `page.dispatchEvent()` or specialized drop interactions.",
+        "code": "// Single or multiple file upload\nawait page.locator('input[type=\"file\"]').setInputFiles([\n  path.join(__dirname, 'fixtures/statement.pdf'),\n  path.join(__dirname, 'fixtures/tax_form.pdf')\n]);\n\n// Handling hidden file inputs via event triggering\nconst fileChooserPromise = page.waitForEvent('fileChooser');\nawait page.locator('.custom-dropzone').click();\nconst fileChooser = await fileChooserPromise;\nawait fileChooser.setFiles(path.join(__dirname, 'fixtures/doc.pdf'));",
+        "pitfalls": [
+          "Attempting to click the OS file picker dialog, which Playwright cannot automate directly.",
+          "Using relative paths that break when running tests across different CI worker nodes."
+        ],
+        "howToAnswer": "Highlight how Playwright avoids OS-level dialog flakiness by manipulating the file input directly or intercepting the fileChooser event.",
+        "followUps": [
+          "How do you handle file downloads in Playwright?",
+          "Can you upload files using in-memory Buffers instead of physical disk paths?"
+        ]
+      },
+      {
+        "id": "2026-12-16-q3",
+        "tag": "TypeScript & OOP",
+        "difficulty": "Medium",
+        "sources": [
+          "GitHub Discussions",
+          "Frontend Masters TS"
+        ],
+        "question": "How do you leverage TypeScript interfaces and union types to enforce strict validation on dropdown selections and multi-step form data in a Page Object Model?",
+        "whyAsked": "Tests fail at runtime if form payloads drift from UI requirements; interviewers want to see compile-time safety.",
+        "conceptBrief": "• What: Defining strict TypeScript interfaces and literal union types for dropdown options.\n• Why: Prevents typos and invalid state transitions before code even compiles.\n• How: Using keyof, Record, and discriminated unions in TS.",
+        "technicalAnswer": "In a robust TypeScript framework, we define strict interfaces and union types for form inputs. Instead of passing generic strings for dropdowns, we use string literal union types matching the exact UI options. For multi-step forms, discriminated unions ensure that step-specific payloads are strictly validated at compile-time.",
+        "code": "type AccountType = 'CHECKING' | 'SAVINGS' | 'INVESTMENT';\n\ninterface AccountFormPayload {\n  accountName: string;\n  accountType: AccountType;\n  initialDeposit: number;\n}\n\nexport class AccountPage {\n  constructor(private page: Page) {}\n\n  async fillAccountForm(data: AccountFormPayload): Promise<void> {\n    await this.page.getByLabel('Account Name').fill(data.accountName);\n    await this.page.getByRole('combobox', { name: 'Account Type' }).selectOption(data.accountType);\n    await this.page.getByLabel('Initial Deposit').fill(data.initialDeposit.toString());\n  }\n}",
+        "pitfalls": [
+          "Using generic `string` types for form fields that only accept specific enumerated values.",
+          "Failing to export interfaces, leading to loose typing across test spec files."
+        ],
+        "howToAnswer": "Connect this to your financial domain experience at Vanguard: financial forms require strict type boundaries to eliminate invalid payload states in test suites.",
+        "followUps": [
+          "How would you handle partial updates where only subset fields are required?",
+          "What is the difference between an interface and a type alias when defining form schemas?"
+        ]
+      },
+      {
+        "id": "2026-12-16-q4",
+        "tag": "Playwright Locators & Filtering",
+        "difficulty": "Medium",
+        "sources": [
+          "StackOverflow",
+          "Playwright Advanced Patterns"
+        ],
+        "question": "How do you interact with complex data grids (tables) in Playwright using locator filtering, and how does this compare to finding cells via XPath in Selenium?",
+        "whyAsked": "Table iteration is a standard automation challenge; interviewers evaluate locator chaining efficiency.",
+        "conceptBrief": "• What: Using locator.filter() with hasText or has properties.\n• Why: Avoids brittle absolute XPaths and index-based iteration.\n• How: Chain getByRole('row').filter({ has: page.getByText('John Doe') }) to find specific records.",
+        "technicalAnswer": "Playwright encourages web-first locators combined with powerful filtering methods like `.filter()`. Instead of writing complex XPath axes like `//tr[td[2]='John Doe']/td[5]/button`, Playwright allows us to chain semantic locators. This approach is resilient to DOM restructuring because it queries by role and text rather than fragile structural hierarchies.",
+        "code": "async function approveUserLoan(page: Page, userName: string): Promise<void> {\n  const row = page.getByRole('row').filter({\n    has: page.getByRole('cell', { name: userName })\n  });\n  \n  await row.getByRole('button', { name: 'Approve' }).click();\n}",
+        "pitfalls": [
+          "Using loose text matches that match multiple rows unexpectedly.",
+          "Relying on hardcoded table cell index numbers that break when columns are reordered."
+        ],
+        "howToAnswer": "Explain how Playwright's `.filter()` API eliminates brittle Selenium XPaths and improves readability in financial audit logs and data grids.",
+        "followUps": [
+          "How do you handle pagination when searching for a row across multiple pages?",
+          "What if the table is virtualized (infinite scroll)?"
+        ]
+      },
+      {
+        "id": "2026-12-16-q5",
+        "tag": "JavaScript/TypeScript Coding",
+        "difficulty": "Medium",
+        "sources": [
+          "LeetCode JS",
+          "Frontend Interviews"
+        ],
+        "question": "Write a TypeScript utility function that takes an array of asynchronous validator functions and runs them in sequence, stopping immediately and returning the first failure encountered (fail-fast execution).",
+        "whyAsked": "SDET coding rounds test asynchronous control flow management beyond basic async/await.",
+        "conceptBrief": "• What: Sequential execution of async validation tasks with short-circuiting on error.\n• Why: Essential for multi-rule form validation pipelines or pre-flight test environment checks.\n• How: Using a standard for...of loop with try/catch or promise chaining.",
+        "technicalAnswer": "To execute asynchronous tasks in sequence with fail-fast behavior, a `for...of` loop is preferred over `Array.prototype.forEach` or `map`, as `forEach` does not await asynchronous callbacks properly. We wrap each task execution in a try/catch block to intercept validation failures immediately.",
+        "code": "type AsyncValidator = () => Promise<boolean>;\n\nasync function runValidatorsFailFast(validators: AsyncValidator[]):\n  Promise<{ success: boolean; errorIndex?: number }> {\n  for (let i = 0; i < validators.length; i++) {\n    try {\n      const isValid = await validators[i]();\n      if (!isValid) {\n        return { success: false, errorIndex: i };\n      }\n    } catch (error) {\n      return { success: false, errorIndex: i };\n    }\n  }\n  return { success: true };\n}",
+        "pitfalls": [
+          "Using `validators.forEach(async (v) => await v())`, which executes tasks in parallel and ignores promise resolutions.",
+          "Not handling unhandled rejections if validator functions throw errors."
+        ],
+        "howToAnswer": "Walk through the choice of `for...of` over `forEach` for async iteration, demonstrating solid understanding of JavaScript event loops and promise resolution order.",
+        "followUps": [
+          "How would you modify this to run validators in parallel while still failing fast?",
+          "How do you collect all validation errors instead of stopping at the first failure?"
+        ]
+      },
+      {
+        "id": "2026-12-16-q6",
+        "tag": "Senior SDET Architecture",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise SDET Panel",
+          "Vanguard/Infosys Architecture Reviews"
+        ],
+        "question": "As a Senior SDET leading a transition from legacy Selenium to Playwright/TypeScript, how do you architect a shared framework library that supports multi-tenant UI configurations (e.g., Vanguard retail vs. institutional portals) without code duplication?",
+        "whyAsked": "Evaluates enterprise design patterns, configuration management, and framework scalability across diverse product lines.",
+        "conceptBrief": "• What: Designing a multi-tenant test framework using environment injection, dynamic configuration, and base page factory patterns.\n• Why: Large enterprises maintain multiple white-labeled portals sharing core business logic.\n• How: Combining Playwright fixtures with Tenant Config injection and modular POM composition.",
+        "technicalAnswer": "To support multi-tenant applications without duplication, I architect the framework using Playwright custom fixtures coupled with tenant-specific configuration profiles. Core business workflows reside in base page objects, while tenant-specific selectors or URL overrides are injected via a configuration provider at runtime. Test specs remain declarative, while the framework handles tenant context resolution seamlessly.",
+        "code": "// tenant-fixture.ts\nimport { test as base } from '@playwright/test';\n\ntype Tenant = 'retail' | 'institutional';\n\nexport const test = base.extend<{ tenantConfig: { baseUrl: string; theme: string } }>({\n  tenantConfig: [async ({}, use, testInfo) => {\n    const tenant = (testInfo.project.name as Tenant) || 'retail';\n    const config = tenant === 'institutional'\n      ? { baseUrl: 'https://inst.vanguard.com', theme: 'dark' }\n      : { baseUrl: 'https://retail.vanguard.com', theme: 'light' };\n    await use(config);\n  }, { scope: 'worker' }],\n});",
+        "pitfalls": [
+          "Hardcoding tenant URLs and selectors inside page object constructors.",
+          "Creating separate test suites for each tenant instead of leveraging Playwright project configurations and fixtures."
+        ],
+        "howToAnswer": "Draw directly on your 5+ years at Vanguard/Infosys managing complex enterprise codebases. Emphasize DRY principles, project-level configurations, and fixture-based dependency injection.",
+        "followUps": [
+          "How do you handle feature flags that differ across tenants during test execution?",
+          "How do you manage test data isolation across multi-tenant environments in CI/CD?"
+        ]
+      }
+    ]
   }
 ];
