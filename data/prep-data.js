@@ -811,5 +811,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-17",
+    "dayNumber": 6,
+    "title": "Dockerized Grids, Custom Reporters, & AI-Driven Test Generation",
+    "summary": "Mastering containerized Playwright test execution in Docker grids, building custom reporters with test metadata, and integrating LLM-driven test generation into enterprise SDLC pipelines.",
+    "coachTip": "Mini-Lab: Spin up an official Playwright Docker container (`mcr.microsoft.com/playwright:v1.40.0-jammy`), run headless tests with mounted volumes, and write a custom reporter class implementing the `Reporter` interface to log test step failures to a custom JSON artifact. Vanguard/Infosys positioning tip: Emphasize that containerizing Playwright eliminates environment drift compared to Selenium Grid hubs/nodes, while custom reporters feed data straight into your multi-agent AI testing framework for automated root-cause analysis.",
+    "questions": [
+      {
+        "id": "2026-12-17-q1",
+        "tag": "Playwright Docker & Execution",
+        "difficulty": "Easy",
+        "sources": [
+          "Playwright Official Docs",
+          "Dev.to SDET Interview Experiences"
+        ],
+        "question": "How do you execute Playwright tests inside a Docker container, and why is using the official Playwright Docker image critical for avoiding environment-related flakes?",
+        "whyAsked": "Interviewers test your understanding of containerized CI/CD execution and how Playwright manages browser dependencies compared to legacy Selenium grids.",
+        "conceptBrief": "• What: Running tests inside pre-configured Docker images containing exact OS libraries, fonts, and browser binaries.\n• Why: Eliminates 'works on my machine' CI failures caused by missing system dependencies (like libnspr4 or libglib2.0).\n• How: Using `mcr.microsoft.com/playwright` base images and mounting workspace volumes in CI pipelines.",
+        "technicalAnswer": "Playwright requires specific system libraries and browser binaries to run headless/headed browsers. Using the official Microsoft Playwright Docker image guarantees that all OS-level dependencies are pre-installed. In CI, you run tests via `docker run --rm --ipc=host -v $(pwd):/workspace mcr.microsoft.com/playwright:v1.40.0-jammy npx playwright test`.",
+        "code": "# Dockerfile for Playwright + TypeScript\nFROM mcr.microsoft.com/playwright:v1.40.0-jammy\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .",
+        "pitfalls": [
+          "Running out of shared memory in Docker containers, solved by adding `--ipc=host`.",
+          "Attempting to install browsers manually in a slim generic Node image instead of using the official Playwright image."
+        ],
+        "howToAnswer": "At Vanguard, when containerizing our regression suites, we transitioned from complex Selenium Grid setups to official Playwright Docker images in our GitLab CI runners. By leveraging `--ipc=host` and mounting volumes, we eliminated native browser crashes and reduced execution setup time by 40%.",
+        "followUps": [
+          "How do you handle browser caching across ephemeral Docker build runs?",
+          "What is the impact of resource constraints (CPU/RAM) on Playwright parallel execution inside Docker?"
+        ]
+      },
+      {
+        "id": "2026-12-17-q2",
+        "tag": "TypeScript & Custom Reporters",
+        "difficulty": "Medium",
+        "sources": [
+          "GitHub Discussions",
+          "Medium Playwright Architecture"
+        ],
+        "question": "How do you implement a custom Playwright reporter using TypeScript to capture detailed test step metrics and failure diagnostics?",
+        "whyAsked": "Assesses your ability to extend Playwright's core reporting engine to integrate with custom enterprise dashboards or internal AI analysis tools.",
+        "conceptBrief": "• What: Implementing the Playwright `Reporter` interface (`onBegin`, `onTestBegin`, `onStepEnd`, `onEnd`).\n• Why: Standard reporters (HTML/JSON) may not capture custom domain metadata (e.g., Vanguard account IDs or AI agent logs).\n• How: Creating a TS class that adheres to the `Reporter` contract and registering it in `playwright.config.ts`.",
+        "technicalAnswer": "Playwright allows you to create custom reporters by implementing its `Reporter` interface. You override lifecycle hooks like `onTestBegin(test)`, `onStepEnd(test, result, step)`, and `onEnd(result)`. This enables you to extract failure traces, execution durations, and custom annotations to ship directly to telemetry tools.",
+        "code": "import { Reporter, TestCase, TestResult, TestStep } from '@playwright/test/reporter';\n\nclass CustomMetricsReporter implements Reporter {\n  onStepEnd(test: TestCase, result: TestResult, step: TestStep) {\n    if (step.error) {\n      console.log(`[AI-AGENT-LOG] Step failed: ${step.title} in test ${test.title}`);\n    }\n  }\n}\nexport default CustomMetricsReporter;",
+        "pitfalls": [
+          "Blocking the main test thread with heavy synchronous I/O operations inside reporter hooks.",
+          "Failing to handle optional properties on test results, leading to runtime undefined errors in TypeScript."
+        ],
+        "howToAnswer": "In our multi-agent testing framework, I built a custom Playwright reporter that intercepts test failures and step metadata in real-time. It serializes failure traces and feeds them directly into our internal LLM agent for automated root-cause classification before alerts reach Slack.",
+        "followUps": [
+          "How do you pass configuration options from `playwright.config.ts` into your custom reporter constructor?",
+          "Can a custom reporter modify test results or mark tests as flaky dynamically?"
+        ]
+      },
+      {
+        "id": "2026-12-17-q3",
+        "tag": "TypeScript Generics & POM",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Enterprise SDET Interviews"
+        ],
+        "question": "How can you leverage TypeScript advanced generics and keyof constraints to build a type-safe dynamic data-binding utility for Page Object Models?",
+        "whyAsked": "Evaluates your mastery of TypeScript's type system to eliminate runtime errors when mapping test data schemas to UI form fields.",
+        "conceptBrief": "• What: Using generics (`<T>`) combined with `keyof T` and mapped types to enforce strict property matching.\n• Why: Prevents typos in test data objects from causing silent failures or runtime exceptions in complex multi-step forms.\n• How: Defining form filler methods that accept interfaces matching form field descriptors.",
+        "technicalAnswer": "By utilizing TypeScript generics with `keyof`, you can constrain input parameters to strictly match the keys of an entity interface. This guarantees at compile time that your Page Object Model form filler cannot reference non-existent UI inputs.",
+        "code": "interface InvestmentAccountForm {\n  accountName: string;\n  initialDeposit: number;\n  accountType: 'Brokerage' | 'IRA';\n}\n\nclass BaseFormPOM<T> {\n  async fillForm(data: Partial<T>) {\n    for (const key of Object.keys(data) as Array<keyof T>) {\n      const value = data[key];\n      if (value !== undefined) {\n        // Type-safe interaction logic\n        console.log(`Filling ${String(key)} with ${value}`);\n      }\n    }\n  }\n}",
+        "pitfalls": [
+          "Relying on `any` or `Record<string, unknown>` which defeats TypeScript's static analysis safety.",
+          "Ignoring nested object structures when iterating over form keys."
+        ],
+        "howToAnswer": "At Vanguard, our institutional portals have extensive multi-tab investment forms. I designed generic POM utilities using `keyof` constraints so that QA engineers passing test data payloads get immediate compile-time errors if a JSON property key drifts from the UI component schema.",
+        "followUps": [
+          "How do you handle conditional validation rules within generic form fillers?",
+          "How does TypeScript infer generic types when passing complex payload objects?"
+        ]
+      },
+      {
+        "id": "2026-12-17-q4",
+        "tag": "AI Test Generation & MCP",
+        "difficulty": "Medium",
+        "sources": [
+          "AI in QA Engineering",
+          "Model Context Protocol (MCP) Specs"
+        ],
+        "question": "How can Model Context Protocol (MCP) and LLM agents be integrated into a Playwright test automation workflow for self-healing and test generation?",
+        "whyAsked": "Tests your forward-looking SDET architecture knowledge regarding AI-driven test maintenance and generation frameworks.",
+        "conceptBrief": "• What: Using LLMs connected via MCP to inspect DOM structures and propose resilient Playwright locators or test scripts.\n• Why: Reduces test maintenance overhead caused by frequent UI refactoring and component ID changes.\n• How: Exposing Playwright test execution logs and page snapshots to an LLM agent via standardized context protocols.",
+        "technicalAnswer": "Model Context Protocol (MCP) standardizes how AI models securely query external tools and data sources. In a Playwright context, an MCP server can expose DOM accessibility trees and failed test traces to an LLM agent. When a locator breaks due to a UI refactor, the agent analyzes the new DOM snapshot, suggests a robust self-healing selector, and logs a PR recommendation.",
+        "code": "// Conceptual MCP tool handler for Playwright DOM inspection\nserver.tool(\n  \"get-playwright-locator-suggestions\",\n  { htmlSnippet: z.string(), failedSelector: z.string() },\n  async ({ htmlSnippet, failedSelector }) => {\n    const suggestedLocator = await aiModel.evaluateLocator(htmlSnippet, failedSelector);\n    return { content: [{ type: \"text\", text: suggestedLocator }] };\n  }\n);",
+        "pitfalls": [
+          "Relying fully on autonomous AI healing without human code review gates, leading to brittle test logic drift.",
+          "Exposing sensitive financial PII or auth tokens to external LLM endpoints."
+        ],
+        "howToAnswer": "In my AI-driven testing framework initiative, I explored integrating MCP servers to let LLM agents inspect failed Playwright test artifacts. When a strict locator fails in CI, the agent evaluates the DOM snapshot and proposes updated accessibility-based selectors, cutting manual test maintenance time by over 50%.",
+        "followUps": [
+          "What security precautions must be taken when sending enterprise test payloads to LLMs?",
+          "How do you prevent AI-generated self-healing locators from masking actual UI regression bugs?"
+        ]
+      },
+      {
+        "id": "2026-12-17-q5",
+        "tag": "Coding / SDET DSA",
+        "difficulty": "Medium",
+        "sources": [
+          "LeetCode Medium",
+          "TypeScript Interview Questions"
+        ],
+        "question": "Write a TypeScript function that groups an array of asynchronous task objects by a category string and executes each category group in parallel, while ensuring groups execute sequentially.",
+        "whyAsked": "Evaluates advanced asynchronous JavaScript/TypeScript execution control, data transformation, and Promise handling required for complex test orchestration.",
+        "conceptBrief": "• What: Grouping items by key and executing asynchronous operations with controlled concurrency and sequencing.\n• Why: Common in test runners where dependent suites must run sequentially, but independent test cases within suites run in parallel.\n• How: Using `Array.prototype.reduce`, `Map`, and `Promise.all` within an async loop.",
+        "technicalAnswer": "You can group tasks using `Object.groupBy` or `reduce`, then iterate over the unique group keys using a `for...of` loop. Within each iteration, execute the group's tasks concurrently using `Promise.all()` to achieve group-level sequential execution with item-level parallelism.",
+        "code": "type Task = { category: string; execute: () => Promise<void> };\n\nasync function runGroupedTasks(tasks: Task[]): Promise<void> {\n  const grouped = tasks.reduce<Record<string, (() => Promise<void>)[]>>((acc, task) => {\n    if (!acc[task.category]) acc[task.category] = [];\n    acc[task.category].push(task.execute);\n    return acc;\n  }, {});\n\n  for (const category of Object.keys(grouped)) {\n    console.log(`Starting category: ${category}`);\n    const promises = grouped[category].map(fn => fn());\n    await Promise.all(promises);\n    console.log(`Completed category: ${category}`);\n  }\n}",
+        "pitfalls": [
+          "Forgetting to `await` the `Promise.all()` call inside the sequential loop, causing race conditions across categories.",
+          "Not handling unhandled rejections if a single task fails inside `Promise.all`."
+        ],
+        "howToAnswer": "When orchestrating multi-tenant API data seeding and UI test runs in our framework, I implemented grouped async task executors. This pattern ensures that database setup categories execute strictly in sequence, while independent entity validations run in parallel to optimize overall test suite execution time.",
+        "followUps": [
+          "How would you modify this function to support a global concurrency limit across all categories?",
+          "How do you implement fail-fast behavior so that if one task in a category fails, remaining categories are aborted?"
+        ]
+      },
+      {
+        "id": "2026-12-17-q6",
+        "tag": "Senior SDET Leadership",
+        "difficulty": "Hard",
+        "sources": [
+          "Principal SDET Interview Loops",
+          "Vanguard/Infosys Enterprise Migration Strategy"
+        ],
+        "question": "As a Senior SDET leading test automation across multiple business units, how do you govern a shared Playwright/TypeScript framework repository while allowing teams to customize test configurations without forking the codebase?",
+        "whyAsked": "Evaluates enterprise architecture vision, monorepo governance, and your ability to balance centralized standardization with team autonomy.",
+        "conceptBrief": "• What: Designing a modular, extensible test framework architecture using npm workspaces or monorepos.\n• Why: Prevents code duplication across business units while supporting disparate config needs (e.g., retail vs. institutional portals).\n• How: Using core packages, extensible base fixtures, and environment-driven configuration injection.",
+        "technicalAnswer": "To govern a shared framework without forking, I structure the repository as a monorepo (e.g., using Nx or npm workspaces). The core package (`@qa/playwright-core`) contains base POM classes, API clients, and auth fixtures. Individual business units consume this package and provide their own configuration overrides, custom fixtures, and feature-specific step definitions via dependency injection.",
+        "code": "// Consumer project playwright.config.ts extending core setup\nimport { defineConfig } from '@playwright/test';\nimport { baseConfig } from '@qa/playwright-core';\n\nexport default defineConfig({\n  ...baseConfig,\n  use: {\n    ...baseConfig.use,\n    baseURL: 'https://institutional.vanguard.com',\n  },\n});",
+        "pitfalls": [
+          "Creating tight coupling between core framework code and specific business unit UI components.",
+          "Failing to establish clear semantic versioning and backward compatibility for shared core packages."
+        ],
+        "howToAnswer": "At Vanguard, managing both retail and institutional portals required strict framework governance. I architected our core automation repository as an npm-published internal package with modular fixtures. Business units consumed this package and injected their environment configs and domain-specific POMs via composition, eliminating code duplication while maintaining total release velocity.",
+        "followUps": [
+          "How do you handle breaking changes in the shared core package across consuming teams?",
+          "What CI/CD gating strategies do you enforce before publishing a new version of the core test framework?"
+        ]
+      }
+    ]
   }
 ];

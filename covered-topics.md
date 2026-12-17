@@ -44,3 +44,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How do you interact with complex data grids (tables) in Playwright using locator filtering, and how does this compare to finding cells via XPath in Selenium?
 - [Medium] Write a TypeScript utility function that takes an array of asynchronous validator functions and runs them in sequence, stopping immediately and returning the first failure encountered (fail-fast execution).
 - [Hard] As a Senior SDET leading a transition from legacy Selenium to Playwright/TypeScript, how do you architect a shared framework library that supports multi-tenant UI configurations (e.g., Vanguard retail vs. institutional portals) without code duplication?
+
+## 2026-12-17 (Day 6)
+- [Easy] How do you execute Playwright tests inside a Docker container, and why is using the official Playwright Docker image critical for avoiding environment-related flakes?
+- [Medium] How do you implement a custom Playwright reporter using TypeScript to capture detailed test step metrics and failure diagnostics?
+- [Medium] How can you leverage TypeScript advanced generics and keyof constraints to build a type-safe dynamic data-binding utility for Page Object Models?
+- [Medium] How can Model Context Protocol (MCP) and LLM agents be integrated into a Playwright test automation workflow for self-healing and test generation?
+- [Medium] Write a TypeScript function that groups an array of asynchronous task objects by a category string and executes each category group in parallel, while ensuring groups execute sequentially.
+- [Hard] As a Senior SDET leading test automation across multiple business units, how do you govern a shared Playwright/TypeScript framework repository while allowing teams to customize test configurations without forking the codebase?
