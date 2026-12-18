@@ -52,3 +52,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How can Model Context Protocol (MCP) and LLM agents be integrated into a Playwright test automation workflow for self-healing and test generation?
 - [Medium] Write a TypeScript function that groups an array of asynchronous task objects by a category string and executes each category group in parallel, while ensuring groups execute sequentially.
 - [Hard] As a Senior SDET leading test automation across multiple business units, how do you govern a shared Playwright/TypeScript framework repository while allowing teams to customize test configurations without forking the codebase?
+
+## 2026-12-18 (Day 7)
+- [Easy] What is the structural relationship and isolation difference between a Browser, a BrowserContext, and a Page in Playwright, and why is this superior to Selenium's driver model?
+- [Medium] How does TypeScript handle Promise typing in asynchronous Playwright test functions, and how do you type a custom Page Object Model method returning a Promise that resolves to a generic type?
+- [Medium] How does Playwright's strict mode locator mechanism handle multiple matching elements, and how do you configure or bypass it when dealing with dynamic list items?
+- [Medium] Explain Playwright's built-in auto-waiting mechanism and web-first assertions. Why do they eliminate the need for traditional explicit and implicit waits found in Selenium?
+- [Medium] Write a TypeScript utility function that implements a retry mechanism for an asynchronous operation with exponential backoff and jitter, useful for stabilizing flaky network calls or element queries.
+- [Hard] As a Senior SDET leading an enterprise test automation migration, how do you architect a shared Playwright/TypeScript framework strategy that accommodates both high-speed CI feedback loops and rigorous multi-tenant compliance reporting?

@@ -958,5 +958,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-18",
+    "dayNumber": 7,
+    "title": "Foundation & Core Mechanics Mastery: BrowserContext Isolation, Async/Await Concurrency, and Enterprise Framework Scalability",
+    "summary": "Mastering advanced browser context isolation, strict TypeScript typing for asynchronous operations, and scalable SDET architectural strategies to finalize the core foundation tier.",
+    "coachTip": "Mini-Lab: Write a Playwright test that spins up two isolated BrowserContexts simultaneously, injects different storage states (simulating multi-tenant retail vs. institutional user sessions), and verifies that cookies do not leak across contexts. Interview Positioning: Frame your understanding of BrowserContext around your Vanguard background handling multi-user security compliance without slow browser re-launches.",
+    "questions": [
+      {
+        "id": "2026-12-18-q1",
+        "tag": "Playwright Core",
+        "difficulty": "Easy",
+        "sources": [
+          "GitHub Playwright Discussions",
+          "Stack Overflow Playwright TS"
+        ],
+        "question": "What is the structural relationship and isolation difference between a Browser, a BrowserContext, and a Page in Playwright, and why is this superior to Selenium's driver model?",
+        "whyAsked": "Interviewers test this fundamental architecture to ensure you understand how Playwright achieves fast parallel execution without session bleeding.",
+        "conceptBrief": "• What: Browser is the instance, BrowserContext is an isolated incognito-like profile session, and Page is a tab within that context.\n• Why: Eliminates cross-test contamination and avoids heavy browser restarts.\n• How: Create multiple contexts from a single browser instance for parallel logged-in user scenarios.",
+        "technicalAnswer": "In Playwright, a Browser instance corresponds to a browser executable running in the background. A BrowserContext is an isolated, incognito-like operating environment within the browser that maintains its own cache, cookies, and local storage. A Page represents a single tab or window within a BrowserContext. Unlike Selenium, where multiple browser windows often share session state or require cumbersome driver management, Playwright allows spawning multiple completely isolated BrowserContexts in parallel under a single browser instance, slashing execution time.",
+        "code": "import { test, chromium } from '@playwright/test';\n\ntest('isolated contexts demo', async () => {\n  const browser = await chromium.launch();\n  const contextOne = await browser.newContext();\n  const contextTwo = await browser.newContext();\n\n  const pageOne = await contextOne.newPage();\n  const pageTwo = await contextTwo.newPage();\n\n  await pageOne.goto('https://vanguard.com');\n  await pageTwo.goto('https://vanguard.com');\n  \n  // Contexts do not share cookies or storage\n  await browser.close();\n});",
+        "pitfalls": [
+          "Reusing a single BrowserContext across independent user test suites causing state pollution.",
+          "Confusing Browser launch overhead with BrowserContext creation overhead."
+        ],
+        "howToAnswer": "At Vanguard, when testing multi-role workflows, we leverage Playwright's BrowserContext isolation. Instead of spinning up heavy browser drivers like in Selenium, we instantiate lightweight, isolated contexts per user role, which guarantees zero state bleed while cutting test setup duration drastically.",
+        "followUps": [
+          "How do you pass storageState between contexts to bypass repeated login flows?",
+          "What happens to network requests if you close a BrowserContext mid-test?"
+        ]
+      },
+      {
+        "id": "2026-12-18-q2",
+        "tag": "TypeScript & Async",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Playwright Advanced Guides"
+        ],
+        "question": "How does TypeScript handle Promise typing in asynchronous Playwright test functions, and how do you type a custom Page Object Model method returning a Promise that resolves to a generic type?",
+        "whyAsked": "SDETs must write strongly typed custom framework utilities that prevent runtime type mismatches during data extraction.",
+        "conceptBrief": "• What: Using Promise<T> wrappers and TypeScript generics for async return types.\n• Why: Ensures compile-time safety when extracting text, attributes, or parsed API payloads.\n• How: Define explicit return types on async POM methods rather than relying solely on implicit inference.",
+        "technicalAnswer": "In TypeScript, any asynchronous function automatically wraps its return value in a Promise<T>. When building enterprise Page Object Models, returning untyped promises leads to runtime bugs. By utilizing TypeScript generics and explicit Promise typing, you guarantee that helper methods parsing tables or fetching API responses enforce strict type contracts across test suites.",
+        "code": "export class BasePage {\n  async fetchTableEntityData<T>(selector: string, parser: (text: string) => T): Promise<T> {\n    const textContent = await page.locator(selector).textContent();\n    if (!textContent) throw new Error(`Element not found: ${selector}`);\n    return parser(textContent);\n  }\n}",
+        "pitfalls": [
+          "Forgetting the `await` keyword, causing functions to return pending Promises instead of resolved values.",
+          "Using `any` instead of strict generic types for data extraction methods."
+        ],
+        "howToAnswer": "In our TypeScript transition, we strictly avoid implicit `any` return types on async POM methods. By typing our utility wrappers with generics like `Promise<T>`, we catch data contract mismatches at compile time before code ever reaches our CI pipeline.",
+        "followUps": [
+          "How do you handle unhandled promise rejections in custom Playwright reporters?",
+          "What is the difference between `Promise.all()` and sequential awaits when interacting with multiple locators?"
+        ]
+      },
+      {
+        "id": "2026-12-18-q3",
+        "tag": "Playwright Locators & Strict Mode",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Official Docs",
+          "SDET Interview Best Practices"
+        ],
+        "question": "How does Playwright's strict mode locator mechanism handle multiple matching elements, and how do you configure or bypass it when dealing with dynamic list items?",
+        "whyAsked": "Interviewers verify your understanding of strict mode errors and how to handle collections versus single elements correctly.",
+        "conceptBrief": "• What: Playwright throws an error if a locator matches more than one element in strict mode.\n• Why: Prevents ambiguous test actions on unintended DOM nodes.\n• How: Use `.first()`, `.last()`, `.nth()`, or locator filtering (`.filter()`) to narrow down matches.",
+        "technicalAnswer": "Playwright locators are strict by default. If a locator resolves to more than one element when an action (like `.click()`) is performed, Playwright throws a strict mode violation error. This prevents flakiness caused by interacting with the wrong element. To handle collections, you can refine the locator using `.first()`, `.last()`, `.nth(index)`, or `.filter()`. Alternatively, you can disable strict mode at the locator level using `.locator('selector', { hasNotText: '...' })` or handle arrays via `.all()`, though strict mode is best kept enabled.",
+        "code": "// Strict mode enforcement and safe collection handling\nconst submitButton = page.getByRole('button', { name: 'Submit' }).first();\n\n// Filtering rows in a financial data grid\nconst targetRow = page.locator('tr').filter({ hasText: 'Account-401k' });\nawait targetRow.getByRole('button', { name: 'Edit' }).click();",
+        "pitfalls": [
+          "Using non-unique CSS selectors that trigger accidental strict mode failures.",
+          "Overusing `.first()` as a band-aid instead of writing precise accessible locators."
+        ],
+        "howToAnswer": "Playwright's strict mode is a massive upgrade over Selenium's first-match-wins behavior. When building our framework, we keep strict mode enabled globally. If we encounter dynamic lists, we use `.filter()` or `.nth()` to maintain explicit, unambiguous targeting.",
+        "followUps": [
+          "How do you test elements that dynamically appear and disappear without triggering strict mode errors?",
+          "Can you configure strict mode globally across all projects in `playwright.config.ts`?"
+        ]
+      },
+      {
+        "id": "2026-12-18-q4",
+        "tag": "Auto-Waiting & Assertions",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Architecture Guides",
+          "Test Automation University"
+        ],
+        "question": "Explain Playwright's built-in auto-waiting mechanism and web-first assertions. Why do they eliminate the need for traditional explicit and implicit waits found in Selenium?",
+        "whyAsked": "A core pillar of Playwright mastery is understanding its asynchronous auto-waiting pipeline that eliminates arbitrary `Thread.sleep()` or explicit WebDriverWaits.",
+        "conceptBrief": "• What: Playwright checks actionability (visible, enabled, stable) before executing any interaction.\n• Why: Completely eliminates race conditions and flaky timing issues.\n• How: Web-first assertions (`expect(locator).toBeVisible()`) auto-retry until timeout.",
+        "technicalAnswer": "In Selenium, tests frequently fail due to timing mismatches between DOM rendering and driver execution, necessitating implicit, explicit, or fluent waits. Playwright solves this natively by performing a series of 'actionability' checks automatically before every action (e.g., click, fill). It verifies that the element is attached, visible, stable (not animating), enabled, and receiving pointer events. Furthermore, Playwright's web-first assertions automatically retry until the expected condition is met or the timeout expires.",
+        "code": "// Web-first assertion with automatic polling/retry\nawait expect(page.getByTestId('portfolio-balance'))\n  .toHaveText('$54,230.12', { timeout: 10000 });",
+        "pitfalls": [
+          "Mixing traditional JS timeouts (`setTimeout`) with Playwright's auto-waiting assertions.",
+          "Assuming auto-waiting covers API response latency without explicit networkwaitFor calls."
+        ],
+        "howToAnswer": "Coming from a heavy Selenium/Java background where explicit FluentWaits cluttered our page objects, Playwright's auto-waiting and web-first assertions were a breath of fresh air. Because actions and assertions poll actionability states natively, our test flakiness dropped significantly.",
+        "followUps": [
+          "How do you configure custom default timeouts for assertions in `playwright.config.ts`?",
+          "What actionability checks does Playwright perform before clicking an element?"
+        ]
+      },
+      {
+        "id": "2026-12-18-q5",
+        "tag": "Coding Round / JS & TS Async",
+        "difficulty": "Medium",
+        "sources": [
+          "LeetCode JS / TS Medium",
+          "Frontend Interview Questions"
+        ],
+        "question": "Write a TypeScript utility function that implements a retry mechanism for an asynchronous operation with exponential backoff and jitter, useful for stabilizing flaky network calls or element queries.",
+        "whyAsked": "Coding rounds for senior SDET roles frequently test your grasp of Promises, closures, and exponential backoff algorithms for robust test infrastructure.",
+        "conceptBrief": "• What: Retrying failed async functions with increasing intervals and random jitter.\n• Why: Prevents thundering herd problems and handles transient network failures gracefully.\n• How: Recursive async/await calls with calculated delay math.",
+        "technicalAnswer": "To handle transient network glitches or flaky assertions in test frameworks, a retry utility with exponential backoff and jitter is essential. The function catches errors, calculates a backoff delay multiplied by an exponential factor, adds random jitter to prevent synchronized retry spikes, and attempts execution up to a maximum retry limit.",
+        "code": "async function retryWithBackoff<T>(\n  fn: () => Promise<T>,\n  retries: number = 3,\n  delay: number = 1000,\n  factor: number = 2\n): Promise<T> {\n  try {\n    return await fn();\n  } catch (error) {\n    if (retries <= 0) throw error;\n    const jitter = Math.random() * 200;\n    const nextDelay = delay * factor + jitter;\n    console.warn(`Attempt failed. Retrying in ${Math.round(nextDelay)}ms...`);\n    await new Promise((resolve) => setTimeout(resolve, nextDelay));\n    return retryWithBackoff(fn, retries - 1, delay, factor);\n  }\n}",
+        "pitfalls": [
+          "Forgetting to pass decremented retry counts in recursive calls, causing infinite loops.",
+          "Not handling non-Error thrown objects in catch blocks."
+        ],
+        "howToAnswer": "In our test framework, we encapsulate API health checks and flaky third-party widget mounts in a retry utility with exponential backoff and jitter. This ensures our CI pipelines don't fail due to momentary gateway timeouts.",
+        "followUps": [
+          "How would you convert this recursive function into an iterative `while` loop?",
+          "How do you abort retries if a specific fatal HTTP status code like 401 is encountered?"
+        ]
+      },
+      {
+        "id": "2026-12-18-q6",
+        "tag": "Senior SDET Architecture",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise SDET Interview Panels",
+          "Vanguard / Infosys Architecture Reviews"
+        ],
+        "question": "As a Senior SDET leading an enterprise test automation migration, how do you architect a shared Playwright/TypeScript framework strategy that accommodates both high-speed CI feedback loops and rigorous multi-tenant compliance reporting?",
+        "whyAsked": "Evaluates your ability to balance developer velocity, framework governance, and compliance reporting at enterprise scale.",
+        "conceptBrief": "• What: Designing a modular, multi-tenant framework with sharded CI pipelines and custom reporting.\n• Why: Ensures teams can scale testing without stepping on each other's toes or violating compliance.\n• How: Establish core npm packages for shared POMs, use sharding for speed, and integrate custom reporters for audit logs.",
+        "technicalAnswer": "Architecting an enterprise migration requires a decoupled monorepo or private npm package structure. Core framework utilities, base fixtures, and accessibility audit hooks reside in a shared library. Business-unit-specific test suites consume this library while overriding environment configurations via JSON/TS config files. For CI execution, we leverage Playwright's native `--shard` flag distributed across GitHub Actions runners, merging blob reports post-execution, and integrating custom reporters that output compliance audit metrics required by financial institutions.",
+        "code": "// playwright.config.ts multi-project enterprise setup\nimport { defineConfig, devices } from '@playwright/test';\n\nexport default defineConfig({\n  projects: [\n    {\n      name: 'vanguard-retail-chromium',\n      use: { ...devices['Desktop Chrome'], baseURL: 'https://retail.vanguard.com' },\n    },\n    {\n      name: 'vanguard-institutional-chromium',\n      use: { ...devices['Desktop Chrome'], baseURL: 'https://institutional.vanguard.com' },\n    },\n  ],\n  reporter: [['html'], ['./utils/custom-audit-reporter.ts']],\n});",
+        "pitfalls": [
+          "Creating tightly coupled test suites that break when shared core packages are updated.",
+          "Failing to account for cross-region data privacy regulations in test execution logs."
+        ],
+        "howToAnswer": "Drawing from my experience across Infosys and Vanguard, leading a framework migration isn't just about rewriting scripts in TypeScript—it's about governance. We establish a shared core package for custom fixtures and accessibility standards, while allowing business units to configure multi-tenant projects via Playwright's project configurations. We then scale execution using native CI sharding and merge reports seamlessly.",
+        "followUps": [
+          "How do you manage versioning of the shared core package across multiple consuming scrum teams?",
+          "How do you handle sensitive user authentication tokens securely in distributed CI environments?"
+        ]
+      }
+    ]
   }
 ];
