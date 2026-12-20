@@ -1105,5 +1105,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-20",
+    "dayNumber": 8,
+    "title": "Intermediate Framework Patterns & Advanced TypeScript in Playwright",
+    "summary": "Mastering intermediate Playwright framework architecture with TypeScript generics, custom fixtures, storageState authentication, APIRequestContext handling, and SDET asynchronous coding patterns.",
+    "coachTip": "Spend 20 minutes building a type-safe Page Object Model where form filling and API mocking are constrained by TypeScript generic interfaces and custom fixtures. In your interview, bridge your 5+ years of Selenium/Java framework design at Vanguard directly into how Playwright's execution model and TS type system eliminate entire classes of runtime locator and synchronization flakes.",
+    "questions": [
+      {
+        "id": "2026-12-20-q1",
+        "tag": "Playwright Fixtures & State",
+        "difficulty": "Easy",
+        "sources": [
+          "GitHub Playwright Discussions",
+          "Stack Overflow Playwright TS"
+        ],
+        "question": "How do you implement and use a custom Playwright test fixture that injects a pre-authenticated Page object with a specific user role (e.g., 'retailInvestor' vs. 'institutionalAdmin') using storageState?",
+        "whyAsked": "Interviewers want to see if you can move beyond basic beforeEach login hooks to scalable, parallel-safe authentication patterns used in enterprise financial applications like Vanguard.",
+        "conceptBrief": "• What: Custom fixtures extend Playwright's base test object to setup and teardown test dependencies automatically.\n• Why: Eliminates repetitive login UI boilerplate, drastically speeding up test execution via storageState reuse.\n• How: Define a custom test type using `base.extend<{ authenticatedPage: Page }>()` where storageState paths are mapped per role.",
+        "technicalAnswer": "Playwright allows extending the test object to create fixtures. By defining a worker-scoped or test-scoped fixture that loads a pre-saved `storageState.json` into a new `BrowserContext`, each test starts already authenticated without hitting the login UI.",
+        "code": "import { test as base, expect, Page } from '@playwright/test';\nimport fs from 'fs';\nimport path from 'path';\n\ntype UserRole = 'retail' | 'institutional';\n\ntype MyFixtures = {\n  authPage: Page;\n  asRole: (role: UserRole) => Promise<Page>;\n};\n\nexport const test = base.extend<MyFixtures>({\n  authPage: async ({ browser }, use) => {\n    const context = await browser.newContext({\n      storageState: 'playwright/.auth/retail.json'\n    });\n    const page = await context.newPage();\n    await use(page);\n    await context.close();\n  },\n  asRole: async ({ browser }, use) => {\n    const contexts: any[] = [];\n    const factory = async (role: UserRole) => {\n      const statePath = path.join(__dirname, `../.auth/${role}.json`);\n      const context = await browser.newContext({ storageState: statePath });\n      contexts.push(context);\n      return context.newPage();\n    };\n    await use(factory);\n    for (const ctx of contexts) await ctx.close();\n  }\n});\n\nexport { expect };",
+        "pitfalls": [
+          "Hardcoding credential state paths across parallel worker threads causing race conditions.",
+          "Forgetting to close the custom BrowserContext, leading to memory leaks in CI runners."
+        ],
+        "howToAnswer": "At Vanguard, when testing both retail and institutional portals, we avoid UI-based login bottlenecks by generating session tokens out-of-band and injecting them via Playwright's storageState fixture. I extend base.test to inject role-specific pages cleanly, cutting test suites down from hours to minutes.",
+        "followUps": [
+          "How do you handle token expiration when running long test suites with cached storageState?",
+          "What is the difference between test-scoped and worker-scoped fixtures when managing authentication state?"
+        ]
+      },
+      {
+        "id": "2026-12-20-q2",
+        "tag": "APIRequestContext & Mocking",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Official Docs",
+          "Medium SDET Articles"
+        ],
+        "question": "How do you combine Playwright's `APIRequestContext` for backend setup/teardown with `page.route()` UI mocking to test complex asynchronous frontend states without depending on downstream third-party microservices?",
+        "whyAsked": "Senior SDETs must prove they can design hybrid test architectures that interact with real APIs for test data setup while isolating UI tests via network interception.",
+        "conceptBrief": "• What: Using `request` fixture alongside `page.route` to seed backend databases and intercept edge-case UI responses.\n• Why: Ensures determinism, eliminates flaky third-party service dependencies, and cuts test execution time.\n• How: Execute REST calls in test setup via APIRequestContext, then use `page.route('**/api/v1/portfolio', route => route.fulfill(...))` to simulate error or high-latency payloads.",
+        "technicalAnswer": "Playwright provides a built-in `request` fixture that creates an isolated `APIRequestContext` sharing cookie state with the browser context. This allows you to seed test data via REST APIs before navigating the UI. Simultaneously, `page.route()` intercepts network traffic, allowing you to mock specific JSON responses or inject network latency.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('portfolio dashboard handles upstream service timeout gracefully', async ({ page, request }) => {\n  // 1. Seed backend test data via APIRequestContext\n  const seedResponse = await request.post('https://api.vanguard.com/test/seed', {\n    data: { accountId: 'ACC-998877', balance: 50000 }\n  });\n  expect(seedResponse.ok()).toBeTruthy();\n\n  // 2. Intercept specific portfolio API call to simulate slow network/timeout\n  await page.route('**/api/v1/portfolio/summary', async (route) => {\n    await new Promise(resolve => setTimeout(resolve, 3000)); // simulate lag\n    await route.fulfill({\n      status: 504,\n      contentType: 'application/json',\n      body: JSON.stringify({ error: 'Gateway Timeout from upstream pricing engine' })\n    });\n  });\n\n  await page.goto('/portfolio');\n  \n  // 3. Verify graceful UI fallback\n  await expect(page.locator('[data-testid=\"error-banner\"]')).toBeVisible();\n  await expect(page.locator('[data-testid=\"fallback-message\"]')).toContainText('pricing engine');\n});",
+        "pitfalls": [
+          "Failing to call `route.continue()` or `route.fulfill()` on intercepted routes, causing requests to hang indefinitely.",
+          "Using UI mocking when integration testing requires validating real contract changes between microservices."
+        ],
+        "howToAnswer": "In our enterprise framework, we leverage Playwright's APIRequestContext to seed test accounts directly through REST endpoints rather than slow UI flows. For resiliency testing, we pair this with page.route() to inject 504 Gateway Timeouts or malformed JSON payloads, verifying that our React frontends fail gracefully without crashing.",
+        "followUps": [
+          "How do you inspect and assert on outgoing request payloads inside `page.route()`?",
+          "How do you handle HTTPS certificate validation errors when testing internal staging APIs with Playwright?"
+        ]
+      },
+      {
+        "id": "2026-12-20-q3",
+        "tag": "TypeScript Generics & POM",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Enterprise Playwright Architecture"
+        ],
+        "question": "How can you leverage TypeScript generics and mapped types to create a type-safe form filler utility method in a Page Object Model that validates form fields against a strict TypeScript interface schema?",
+        "whyAsked": "Tests at the senior level must enforce compile-time safety so that refactoring form schemas immediately breaks compilation if test data mismatches UI inputs.",
+        "conceptBrief": "• What: Using generic constraints (`<T extends Record<string, any>>`) and `keyof T` to type form field mappers.\n• Why: Prevents typos in test data objects and eliminates runtime `Element Not Found` errors caused by stale test scripts.\n• How: Map keys of the form data interface directly to locator getter methods or data-testid attributes.",
+        "technicalAnswer": "TypeScript generics allow Page Object Models to accept strongly typed data objects. By defining a generic method `<T extends Record<string, string | boolean>>`, you ensure that the keys passed in the test data object strictly correspond to valid form controls defined in your POM mapping interface.",
+        "code": "import { Page, Locator } from '@playwright/test';\n\nexport interface InvestmentFormSchema {\n  accountNumber: string;\n  fundSymbol: string;\n  amount: string;\n  isAutomaticInvestment: boolean;\n}\n\nexport class BasePage<TModel extends Record<string, any>> {\n  constructor(protected page: Page) {}\n\n  async fillForm(formData: Partial<TModel>, fieldMapping: Record<keyof TModel, string>): Promise<void> {\n    for (const [key, value] of Object.entries(formData)) {\n      const selector = fieldMapping[key as keyof TModel];\n      if (!selector) continue;\n      const locator = this.page.locator(selector);\n      \n      if (typeof value === 'boolean') {\n        if (value) await locator.check();\n        else await locator.uncheck();\n      } else {\n        await locator.fill(String(value));\n      }\n    }\n  }\n}\n\nexport class InvestmentPage extends BasePage<InvestmentFormSchema> {\n  private fieldMap: Record<keyof InvestmentFormSchema, string> = {\n    accountNumber: '[data-testid=\"acc-input\"]',\n    fundSymbol: '[data-testid=\"fund-select\"]',\n    amount: '[data-testid=\"amount-input\"]',\n    isAutomaticInvestment: '[data-testid=\"auto-invest-checkbox\"]'\n  };\n\n  async submitInvestment(data: Partial<InvestmentFormSchema>) {\n    await this.fillForm(data, this.fieldMap);\n    await this.page.click('[data-testid=\"submit-btn\"]');\n  }\n}",
+        "pitfalls": [
+          "Using `any` type overrides which bypass TypeScript's compiler safety guarantees.",
+          "Failing to handle different input element types (dropdowns vs text inputs vs checkboxes) dynamically."
+        ],
+        "howToAnswer": "At 5+ years experience, I enforce strict typing across our automation frameworks. By leveraging TypeScript generics and mapped types in our base Page Object Model, test authors cannot pass invalid property names into form fillers. If a developer renames a form field in React, the TypeScript compiler immediately catches the broken test during PR checks.",
+        "followUps": [
+          "How would you extend this generic form filler to handle multi-step wizard forms with nested validation objects?",
+          "What is the performance overhead of TypeScript type checking in large CI repositories?"
+        ]
+      },
+      {
+        "id": "2026-12-20-q4",
+        "tag": "Shadow DOM & Iframes",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Locators Guide",
+          "Advanced SDET Interview Questions"
+        ],
+        "question": "How do Playwright's built-in locators interact across multiple nested shadow DOM boundaries and standard iframes, and why is this architecturally superior to Selenium's CSS/XPath piercing selectors?",
+        "whyAsked": "Modern web apps heavily utilize Web Components (Shadow DOM) and third-party widgets inside iframes. Interviewers test your deep understanding of browser DOM encapsulation.",
+        "conceptBrief": "• What: Playwright automatically pierces open Shadow DOM boundaries using standard CSS/getByRole locators, while iframe handling requires explicit frame locators (`page.frameLocator()`).\n• Why: Eliminates brittle XPath expressions and custom JS execution required in Selenium.\n• How: Chain `page.frameLocator('#my-iframe').locator('shadow-host').locator('button')` seamlessly.",
+        "technicalAnswer": "Unlike Selenium, which struggles with Shadow DOM encapsulation and requires complex JS executors or special XPath operators, Playwright's default locator engine automatically pierces open Shadow DOM roots. For iframes, Playwright provides `page.frameLocator()`, which maintains auto-waiting semantics inside the frame context without requiring manual `switchTo().frame()` context shifts.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('interact with web component inside nested iframe', async ({ page }) => {\n  await page.goto('/secure-banking-portal');\n\n  // Frame locator automatically handles waiting for the iframe to load\n  const paymentFrame = page.frameLocator('iframe[name=\"third-party-widget\"]');\n  \n  // Playwright automatically pierces open Shadow DOM inside the frame\n  // No special XPath or piercing combinators needed\n  const submitButton = paymentFrame.locator('custom-button-component').getByRole('button', { name: 'Authorize Transfer' });\n  \n  await expect(submitButton).toBeVisible();\n  await submitButton.click();\n});",
+        "pitfalls": [
+          "Attempting to use raw XPath queries that try to pierce Shadow DOM (which fails in browsers).",
+          "Forgetting that closed Shadow DOM roots cannot be pierced by external CSS/Locators without host application cooperation."
+        ],
+        "howToAnswer": "In legacy Selenium frameworks, dealing with Shadow DOM and nested iframes required cumbersome JavaScript injection or explicit frame switching. In Playwright, locators transparently pierce open Shadow DOM boundaries by default, and frameLocator() keeps auto-waiting intact across iframe boundaries, making tests significantly more robust.",
+        "followUps": [
+          "How does Playwright handle cross-origin iframes compared to same-origin iframes?",
+          "What happens if a web component uses closed Shadow DOM mode instead of open?"
+        ]
+      },
+      {
+        "id": "2026-12-20-q5",
+        "tag": "SDET Coding: Async Concurrency",
+        "difficulty": "Hard",
+        "sources": [
+          "LeetCode JS/TS",
+          "Senior SDET Coding Assessments"
+        ],
+        "question": "Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.",
+        "whyAsked": "SDET coding rounds frequently test asynchronous concurrency control, which is essential for building high-performance test data generators or parallel API load-testing utilities.",
+        "conceptBrief": "• What: Implementing a worker pool pattern for async operations in TypeScript.\n• Why: Prevents rate-limiting errors (429 Too Many Requests) when seeding large batches of test data against backend microservices.\n• How: Maintain an active worker queue, spawning new tasks as soon as running promises resolve.",
+        "technicalAnswer": "This problem requires managing a pool of concurrent async promises. We iterate through the tasks, maintaining a counter or active promise array, ensuring that at any given time, no more than `k` promises are executing simultaneously while preserving the original result index.",
+        "code": "async function promisePool<T>(tasks: (() => Promise<T>)[], concurrency: number): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let currentIndex = 0;\n\n  const worker = async (): Promise<void> => {\n    while (currentIndex < tasks.length) {\n      const taskIndex = currentIndex++;\n      try {\n        results[taskIndex] = await tasks[taskIndex]();\n      } catch (error) {\n        throw new Error(`Task at index ${taskIndex} failed: ${error}`);\n      }\n    }\n  };\n\n  const workers = Array(Math.min(concurrency, tasks.length))\n    .fill(null)\n    .map(() => worker());\n\n  await Promise.all(workers);\n  return results;\n}\n\n// Example usage for API test data seeding\nconst taskFactories = [1, 2, 3, 4, 5].map(id => async () => {\n  // simulate async API call\n  return `Seeded Account ${id}`;\n});\n\npromisePool(taskFactories, 2).then(console.log);",
+        "pitfalls": [
+          "Failing to preserve the exact result ordering when tasks finish out of sequence.",
+          "Not catching rejected promises properly, causing the entire pool to unhandle rejection."
+        ],
+        "howToAnswer": "When designing high-throughput test data generation scripts for API testing, firing thousands of concurrent requests causes backend rate-limiting (HTTP 429). I implemented a promise pool concurrency limiter in TypeScript that restricts active requests to `k`, ensuring stable test setup without crashing target microservices.",
+        "followUps": [
+          "How would you add retry logic with exponential backoff inside each individual worker task?",
+          "How does this compare to using `Promise.allSettled` when some tasks are permitted to fail?"
+        ]
+      },
+      {
+        "id": "2026-12-20-q6",
+        "tag": "Senior SDET Leadership",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise QA Architecture",
+          "Vanguard / Infosys SDET Interview Panels"
+        ],
+        "question": "As a Senior SDET leading the standardization of Playwright across multiple business units (e.g., Retail vs. Institutional wealth management), how do you architect a shared core framework npm package while allowing individual business units to maintain custom test configurations without forking the codebase?",
+        "whyAsked": "Senior leadership interviewees must demonstrate enterprise governance, package management strategy, and extensibility design across diverse engineering teams.",
+        "conceptBrief": "• What: Creating an internal scoped npm core framework package combined with Playwright configuration inheritance and dependency injection.\n• Why: Prevents code duplication, ensures consistent reporting standards, and allows business-unit flexibility.\n• How: Publish core POM utilities and fixtures as `@vanguard/playwright-core`, and let individual project `playwright.config.ts` files override projects, base URLs, and custom setup hooks.",
+        "technicalAnswer": "To scale Playwright across multiple business units without code duplication or rigid forking, we package shared custom fixtures, base Page Object Models, and reporting plugins into a private internal npm package (`@vanguard/qa-core`). Individual business unit repositories install this package and consume base configurations while overriding project-specific environment variables, auth endpoints, and test directories in their local `playwright.config.ts`.",
+        "code": "// Inside Business Unit Repo: playwright.config.ts\nimport { defineConfig, devices } from '@playwright/test';\nimport { baseConfig } from '@vanguard/qa-core';\n\nexport default defineConfig({\n  ...baseConfig,\n  testDir: './tests/institutional',\n  use: {\n    ...baseConfig.use,\n    baseURL: 'https://institutional.vanguard.com',\n    storageState: 'playwright/.auth/institutional.json',\n  },\n  projects: [\n    {\n      name: 'institutional-chromium',\n      use: { ...devices['Desktop Chrome'] },\n    },\n  ],\n});",
+        "pitfalls": [
+          "Hardcoding business unit URLs or auth tokens inside the shared core package, breaking multi-tenant support.",
+          "Creating deep inheritance hierarchies in Page Object Models that become brittle when business units require UI divergence."
+        ],
+        "howToAnswer": "Drawing on my experience at Vanguard and Infosys, when scaling test automation across disparate financial domains, monolithic frameworks fail. I advocate for an inner-source `@vanguard/qa-core` npm package containing our resilient base fixtures, accessibility audit runners, and telemetry reporters. Business units then consume this core package, extending the base Playwright configuration while retaining the flexibility to inject domain-specific test suites.",
+        "followUps": [
+          "How do you manage semantic versioning and breaking changes in the shared core npm package across consuming teams?",
+          "How do you handle centralized CI reporting aggregation when business units run tests in separate GitHub Actions runners?"
+        ]
+      }
+    ]
   }
 ];
