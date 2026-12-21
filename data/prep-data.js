@@ -1252,5 +1252,153 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-21",
+    "dayNumber": 9,
+    "title": "Advanced Playwright Patterns: Downloads, StorageState Caching & TS Utility Types",
+    "summary": "Focuses on file downloads/uploads handling, advanced TypeScript utility types for Page Object Models, network mocking strategies, and Senior SDET scaling patterns.",
+    "coachTip": "Suraj, spend 20 minutes writing a TS utility that intercepts a file download, saves it to a secure temp directory, and asserts its mime type using Playwright's download event. In your interview, bridge this to how you handled secure financial statement exports at Vanguard without exposing raw paths on CI nodes.",
+    "questions": [
+      {
+        "id": "2026-12-21-q1",
+        "tag": "Playwright / Downloads",
+        "difficulty": "Easy",
+        "sources": [
+          "Glassdoor Playwright Interview Questions",
+          "GitHub Playwright Discussions"
+        ],
+        "question": "How do you handle file downloads in Playwright using TypeScript, and how do you retrieve, save, and verify the downloaded file's contents without blocking execution?",
+        "whyAsked": "Interviewers check if you know how Playwright handles browser-initiated file downloads asynchronously via events rather than relying on brittle file system polling used in Selenium.",
+        "conceptBrief": "• What: Playwright exposes a 'download' event on the Page object that resolves to a Download instance.\n• Why: Browsers handle downloads outside the standard DOM; async event listeners prevent hanging test threads.\n• How: Use Promise.all() around the trigger action and page.waitForEvent('download').",
+        "technicalAnswer": "In Playwright, when a user clicks a link or button that initiates a download, the browser doesn't automatically save it to a predictable disk location in headless mode unless configured. You handle this by pairing the action with `page.waitForEvent('download')`. Because the click and the download event happen concurrently, wrap them in `Promise.all()`. Once the `Download` object is resolved, you can call `download.path()` to get the temporary file path, or `download.saveAs('/path/to/save')` to persist it for assertion.",
+        "code": "import { test, expect } from '@playwright/test';\nimport * as fs from 'fs';\nimport * as path from 'path';\n\ntest('handle secure document download', async ({ page }) => {\n  await page.goto('https://example.com/reports');\n  \n  // Wait for the download event to trigger concurrently with the click\n  const [download] = await Promise.all([\n    page.waitForEvent('download'),\n    page.click('#download-annual-statement')\n  ]);\n\n  // Inspect metadata\n  expect(download.suggestedFilename()).toContain('statement');\n\n  // Save to a designated artifacts folder\n  const targetPath = path.join(__dirname, '../downloads', download.suggestedFilename());\n  await download.saveAs(targetPath);\n\n  // Verify file exists and is not empty\n  const stats = fs.statSync(targetPath);\n  expect(stats.size).toBeGreaterThan(0);\n});",
+        "pitfalls": [
+          "Forgetting to wrap the trigger action and `waitForEvent` in `Promise.all()`, leading to race conditions where the download completes before the listener is attached.",
+          "Assuming headless mode uses the local machine's default 'Downloads' folder without explicit path configuration."
+        ],
+        "howToAnswer": "Explain that unlike Selenium where you had to configure browser preferences to accept automatic downloads to a specific directory, Playwright treats downloads as first-class asynchronous events. Mention your experience at Vanguard downloading PDF financial summaries and how you asserted their byte integrity in CI.",
+        "followUps": [
+          "How do you handle multiple simultaneous file downloads triggered by a batch export button?",
+          "What happens to temporary download files when the browser context is closed?"
+        ]
+      },
+      {
+        "id": "2026-12-21-q2",
+        "tag": "Playwright / Locators",
+        "difficulty": "Medium",
+        "sources": [
+          "InterviewBit Playwright TS",
+          "Medium SDET Articles"
+        ],
+        "question": "How do you locate and interact with elements inside a Shadow DOM or standard iframes in Playwright using built-in locators, and why doesn't Playwright require special syntax like Selenium's `ShadowRoot` traversal?",
+        "whyAsked": "Tests across modern SPAs often encounter Web Components with Shadow DOM or embedded legacy frames. Interviewers want to verify your understanding of Playwright's native piercing locator engine.",
+        "conceptBrief": "• What: Playwright locators automatically pierce shadow boundaries without explicit CSS /script traversal.\n• Why: Standardizing locators removes brittle syntax differences between regular DOM and Shadow DOM.\n• How: Use standard page.locator() syntax; for iframes, use page.frameLocator('selector').locator('element').",
+        "technicalAnswer": "Playwright's locators naturally pierce open Shadow DOM boundaries by default. If a custom web component uses a shadow root, you write your locators (`page.locator('my-component button')`) exactly as if it were part of the light DOM. However, standard iframes (`<iframe>`) represent a separate document context and require explicit context switching using `page.frameLocator()`, which returns a Locator API subset scoped to that iframe. This is superior to Selenium, which required `driver.switchTo().frame()` and explicit switching back.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('interact with shadow dom and iframe components', async ({ page }) => {\n  await page.goto('https://example.com/dashboard');\n\n  // 1. Shadow DOM: Pierces automatically without extra syntax\n  const shadowBtn = page.locator('investment-widget shadow-button');\n  await expect(shadowBtn).toBeVisible();\n  await shadowBtn.click();\n\n  // 2. Iframe: Scoped via frameLocator\n  const iframeInput = page.frameLocator('iframe#legacy-payment-frame').locator('input[name=\"routingNumber\"]');\n  await iframeInput.fill('123456789');\n});",
+        "pitfalls": [
+          "Trying to use `page.locator()` directly inside an iframe without using `frameLocator()` first.",
+          "Assuming closed shadow DOM roots can be pierced (though rare, closed shadow roots restrict external access)."
+        ],
+        "howToAnswer": "Highlight that Playwright's locator engine was engineered from scratch to handle modern web architecture. Emphasize that shadow DOM piercing is transparent to the test author, while iframes are safely isolated via `frameLocator()` without modifying global driver state.",
+        "followUps": [
+          "How do you handle nested iframes in Playwright?",
+          "What happens if an iframe is cross-origin?"
+        ]
+      },
+      {
+        "id": "2026-12-21-q3",
+        "tag": "TypeScript / Utility Types",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Senior SDET Coding Assessments"
+        ],
+        "question": "How can you leverage TypeScript advanced utility types (like `Partial`, `Omit`, `Pick`, and mapped types) to create strict, reusable configuration interfaces for a multi-tenant Page Object Model?",
+        "whyAsked": "At the 5-6 year mark, SDETs are expected to write type-safe framework core libraries that prevent runtime configuration errors across different enterprise portals.",
+        "conceptBrief": "• What: TypeScript utility types transform existing types to build new, strictly typed structures.\n• Why: Ensures compile-time safety when passing environment or tenant overrides to Page Objects.\n• How: Combine interface definitions with `Partial<T>` and `Omit<T, K>` to enforce required vs optional properties.",
+        "technicalAnswer": "In a multi-tenant framework (e.g., handling both Vanguard Retail and Institutional accounts), Page Objects often require varying configuration payloads. Instead of duplicating interfaces or using `any`, TypeScript utility types allow us to derive strict types from a base schema. For example, `Partial<T>` makes all properties optional for test overrides, while `Omit<T, 'tenantId'>` ensures tenant identifiers cannot be accidentally mutated in downstream methods.",
+        "code": "interface PortalConfig {\n  baseUrl: string;\n  timeout: number;\n  enableMfa: boolean;\n  tenantId: string;\n}\n\n// Create a type where tenantId is locked, but other options are optional overrides\ntype TestRunConfig = Omit<PortalConfig, 'tenantId'> & {\n  overrides?: Partial<Omit<PortalConfig, 'tenantId'>>;\n};\n\nclass BasePortalPage {\n  constructor(protected config: PortalConfig) {}\n\n  public async navigate(path: string): Promise<void> {\n    await console.log(`Navigating to ${this.config.baseUrl}${path} for tenant ${this.config.tenantId}`);\n  }\n}\n\n// Usage ensures compile-time compliance\nconst retailConfig: PortalConfig = {\n  baseUrl: 'https://retail.vanguard.com',\n  timeout: 30000,\n  enableMfa: true,\n  tenantId: 'RET-01'\n};",
+        "pitfalls": [
+          "Overcomplicating utility types to the point where team members cannot read or maintain the typings.",
+          "Using `any` as an escape hatch instead of leveraging TypeScript's union and intersection types."
+        ],
+        "howToAnswer": "Explain that strong typing in a framework prevents configuration drift between CI and local runs. Mention how you use `Omit` and `Partial` to safeguard immutable tenant properties while allowing flexible test-level overrides.",
+        "followUps": [
+          "How would you create a custom mapped type that makes all properties of a Page Object read-only?",
+          "What is the difference between `Partial<T>` and `Required<T>`?"
+        ]
+      },
+      {
+        "id": "2026-12-21-q4",
+        "tag": "Playwright / Mocking & Network",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Official Docs",
+          "Frontend Testing Patterns"
+        ],
+        "question": "How do you use `page.route()` to mock API responses conditionally based on request payloads, and how do you combine this with `APIRequestContext` for hybrid testing?",
+        "whyAsked": "Interviewers test your ability to isolate frontend components from flaky backend microservices using request interception combined with real API calls for seed data setup.",
+        "conceptBrief": "• What: Intercepting network requests with `page.route` to inspect headers/body and fulfill custom mocks.\n• Why: Enables fast UI testing of edge cases (e.g., server 500 errors, rate limits) without depending on real backend state.\n• How: Match route glob patterns, inspect `route.request().postData()`, and call `route.fulfill()` or `route.continue()`.",
+        "technicalAnswer": "Using `page.route(url, handler)`, we can intercept outgoing requests from the browser context. Inside the handler, we can inspect the request method or post data. If a specific test scenario requires simulating a backend failure or returning a mock portfolio dataset, we call `route.fulfill({ status: 200, contentType: 'json', body: JSON.stringify(mockData) })`. For other requests, we call `route.continue()`. Combined with `APIRequestContext` (which sends real HTTP requests outside the browser for DB setup/teardown), this provides complete control over test isolation.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('mock portfolio API conditionally on post payload', async ({ page }) => {\n  // Intercept and mock based on request payload criteria\n  await page.route('**/api/v1/portfolio', async (route) => {\n    const postData = route.request().postDataJSON();\n    \n    if (postData && postData.accountType === 'HIGH_RISK') {\n      await route.fulfill({\n        status: 403,\n        contentType: 'application/json',\n        body: JSON.stringify({ error: 'Access restricted for high-risk profile.' })\n      });\n    } else {\n      await route.continue();\n    }\n  });\n\n  await page.goto('https://example.com/investments');\n  // Perform UI interactions that trigger the portfolio API call...\n});",
+        "pitfalls": [
+          "Forgetting to call either `route.continue()` or `route.fulfill()`, which causes the network request to hang indefinitely.",
+          "Using overly broad route match globs that accidentally intercept static assets or third-party telemetry."
+        ],
+        "howToAnswer": "Detail how mocking network layers speeds up execution and allows testing error states (like 429 rate limits or 503 gateway timeouts) that are difficult to reproduce consistently in lower environments.",
+        "followUps": [
+          "How do you inspect and assert on outgoing GraphQL query variables inside `page.route()`?",
+          "What is the difference between `route.fulfill()` and `route.abort()`?"
+        ]
+      },
+      {
+        "id": "2026-12-21-q5",
+        "tag": "Coding / TypeScript Async",
+        "difficulty": "Hard",
+        "sources": [
+          "LeetCode JS/TS Medium",
+          "SDET Coding Rounds"
+        ],
+        "question": "Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.",
+        "whyAsked": "Concurrency control is a classic SDET coding problem frequently asked to evaluate advanced async/await understanding and closure management in TypeScript.",
+        "conceptBrief": "• What: Managing a pool of asynchronous tasks with a maximum concurrency cap `k`.\n• Why: Essential for writing custom test data generators or parallel API seeders that don't overwhelm target servers.\n• How: Maintain an active pointer index, spawn workers up to limit `k`, and resolve results into their exact original indices.",
+        "technicalAnswer": "To implement a concurrency pool in TypeScript, we create an array sized to the task input to preserve output order. We maintain a running index pointer and spawn up to `k` concurrent worker promises that pull tasks from the queue until exhausted. Each worker stores its completed result at its original index to ensure deterministic ordering.",
+        "code": "async function promisePool<T>(tasks: (() => Promise<T>)[], k: number): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let currentIndex = 0;\n\n  async function worker(): Promise<void> {\n    while (currentIndex < tasks.length) {\n      const taskIndex = currentIndex++;\n      try {\n        results[taskIndex] = await tasks[taskIndex]();\n      } catch (error) {\n        throw new Error(`Task at index ${taskIndex} failed: ${error}`);\n      }\n    }\n  }\n\n  // Launch min(k, tasks.length) workers\n  const workers = Array.from({ length: Math.min(k, tasks.length) }, () => worker());\n  await Promise.all(workers);\n  \n  return results;\n}\n\n// Example task factory array\nconst taskFactories = [\n  () => Promise.resolve('Data 1'),\n  () => Promise.resolve('Data 2'),\n  () => Promise.resolve('Data 3')\n];\n\n// promisePool(taskFactories, 2).then(console.log);",
+        "pitfalls": [
+          "Pushing results to an array dynamically instead of pre-allocating by index, which scrambles order when tasks finish out of sequence.",
+          "Failing to handle asynchronous rejections inside the worker loop, leaving unhandled promise rejections."
+        ],
+        "howToAnswer": "Walk through the code by explaining how pre-allocating the results array by index guarantees deterministic ordering, and how the `currentIndex` pointer ensures threads pull work dynamically without race conditions.",
+        "followUps": [
+          "How would you modify this function to support a fail-fast mode if any single task rejects?",
+          "How does this pattern compare to using `Promise.all()`?"
+        ]
+      },
+      {
+        "id": "2026-12-21-q6",
+        "tag": "Senior SDET / Architecture",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise SDET Panel Interviews",
+          "Vanguard / Infosys Architecture Reviews"
+        ],
+        "question": "As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?",
+        "whyAsked": "Evaluates enterprise leadership, package versioning governance, and architectural design for multi-tenant, multi-team automation frameworks.",
+        "conceptBrief": "• What: Designing an extensible core npm framework package with dependency injection and configuration extension hooks.\n• Why: Prevents code duplication and fork divergence across business units while supporting custom requirements.\n• How: Publish core POMs and helpers as an npm package; consume them in business unit repos via dependency injection, custom config objects, and extension fixtures.",
+        "semanticVersionStrategy": "Use semantic versioning (SemVer) with automated CI publishing via GitHub Actions, and provide plugin hooks in the base test fixture configuration.",
+        "technicalAnswer": "To govern a shared Playwright framework across multiple business units without forking, I architect the core automation engine as a private npm package containing base Page Objects, network interception utilities, and custom fixtures. Individual business unit repositories install this package as a dependency and supply a custom `playwright.config.ts` along with environment-specific configuration injections. By leveraging Playwright's extensible fixture composition (`test.extend`), business units can override or inject tenant-specific authentication hooks and custom assertion libraries without altering core framework logic.",
+        "code": "// Business Unit Repository: extending the core framework fixture\nimport { test as baseTest } from '@enterprise/playwright-core';\nimport { InstitutionalDashboardPage } from './pages/InstitutionalDashboardPage';\n\nexport const test = baseTest.extend<{ institutionalPage: InstitutionalDashboardPage }>({\n  institutionalPage: async ({ page, authenticatedUser }, use) => {\n    const dashboard = new InstitutionalDashboardPage(page);\n    await dashboard.selectInstitutionalContext(authenticatedUser.tenantId);\n    await use(dashboard);\n  }\n});\n\nexport { expect } from '@enterprise/playwright-core';",
+        "pitfalls": [
+          "Allowing business units to directly modify core framework source files via git submodules instead of strict npm package dependency management.",
+          "Creating rigid base classes that cannot be extended or overridden when a business unit has unique UI requirements."
+        ],
+        "howToAnswer": "Frame your answer around your experience scaling automation at Vanguard and Infosys. Emphasize that governance requires a balance between strict core standardization (CI pipelines, reporting, base fixtures) and flexible extensibility (business-unit specific POM inheritance and config injection via `test.extend`).",
+        "followUps": [
+          "How do you handle breaking changes in the core npm package when multiple business units depend on it?",
+          "How do you enforce code style and type safety across all consuming repositories?"
+        ]
+      }
+    ]
   }
 ];
