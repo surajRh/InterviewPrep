@@ -76,3 +76,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How do you use `page.route()` to mock API responses conditionally based on request payloads, and how do you combine this with `APIRequestContext` for hybrid testing?
 - [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
 - [Hard] As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?
+
+## 2026-12-24 (Day 10)
+- [Easy] How do you locate and interact with elements inside a Shadow DOM or standard iframes in Playwright using built-in locators, and why doesn't Playwright require special syntax like Selenium's ShadowRoot traversal?
+- [Medium] How do you implement and use a custom Playwright test fixture that injects a pre-authenticated Page object with a specific user role (e.g., 'retailInvestor' vs. 'institutionalAdmin') using storageState?
+- [Medium] How do you combine Playwright's APIRequestContext for backend setup/teardown with page.route() UI mocking to test complex asynchronous frontend states without depending on downstream third-party microservices?
+- [Medium] How can you leverage TypeScript advanced utility types (like Partial, Omit, Pick, and mapped types) to create strict, reusable configuration interfaces for a multi-tenant Page Object Model?
+- [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
+- [Hard] As a Senior SDET leading the standardization of Playwright across multiple business units (e.g., Retail vs. Institutional wealth management), how do you architect a shared core framework npm package while allowing individual business units to customize test configurations without forking the codebase?
