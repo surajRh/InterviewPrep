@@ -84,3 +84,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How can you leverage TypeScript advanced utility types (like Partial, Omit, Pick, and mapped types) to create strict, reusable configuration interfaces for a multi-tenant Page Object Model?
 - [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
 - [Hard] As a Senior SDET leading the standardization of Playwright across multiple business units (e.g., Retail vs. Institutional wealth management), how do you architect a shared core framework npm package while allowing individual business units to customize test configurations without forking the codebase?
+
+## 2026-12-25 (Day 11)
+- [Easy] How do you implement and use a custom Playwright test fixture that injects a pre-authenticated Page object with a specific user role (e.g., 'retailInvestor' vs. 'institutionalAdmin') using storageState?
+- [Medium] How can you leverage TypeScript generics and mapped types to create a type-safe form filler utility method in a Page Object Model that validates form fields against a strict TypeScript interface schema?
+- [Medium] How do you combine Playwright's `APIRequestContext` for backend setup/teardown with `page.route()` UI mocking to test complex asynchronous frontend states without depending on downstream third-party microservices?
+- [Medium] How do Playwright's built-in locators interact across multiple nested shadow DOM boundaries and standard iframes, and why is this architecturally superior to Selenium's CSS/XPath piercing selectors?
+- [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
+- [Hard] As a Senior SDET leading the standardization of Playwright across multiple business units (e.g., Retail vs. Institutional wealth management), how do you architect a shared core framework npm package while allowing individual business units to maintain custom test configurations without forking the codebase?
