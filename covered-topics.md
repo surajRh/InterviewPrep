@@ -100,3 +100,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How does Playwright's out-of-process architecture communicate with browser instances via WebSockets, and why is this superior to Selenium WebDriver's HTTP-based JSON Wire Protocol / W3C protocol?
 - [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
 - [Hard] As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?
+
+## 2026-12-27 (Day 13)
+- [Easy] How do you implement and use a custom Playwright test fixture that injects a pre-authenticated Page object with a specific user role (e.g., 'retailInvestor' vs. 'institutionalAdmin') using storageState?
+- [Medium] How do you use `page.route()` to dynamically intercept and mutate API responses based on incoming request headers or query parameters during automated UI testing?
+- [Medium] How can you leverage TypeScript advanced mapped types and keyof constraints to enforce strict compile-time type safety when filling multi-step form wizards in a Page Object Model?
+- [Medium] How does Playwright's out-of-process architecture communicate with browser instances via WebSockets, and why is this superior to Selenium WebDriver's HTTP-based JSON Wire Protocol / W3C protocol?
+- [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
+- [Hard] As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?
