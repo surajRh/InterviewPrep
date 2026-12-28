@@ -1988,5 +1988,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2026-12-28",
+    "dayNumber": 14,
+    "title": "Intermediate Framework Patterns, TS Generics & SDET Coding",
+    "summary": "Mastering advanced TypeScript generics for Page Object Models, handling complex file uploads/downloads, implementing custom test steps with metadata, and solving async concurrency problems in SDET interviews.",
+    "coachTip": "Dedicate 20 minutes to writing a generic type-safe form filler utility using mapped types `keyof`, and practice explaining your transition from Selenium/Java to Playwright/TS by highlighting how out-of-process WebSocket architecture eliminates driver flakiness.",
+    "questions": [
+      {
+        "id": "2026-12-28-q1",
+        "tag": "Playwright Easy",
+        "difficulty": "Easy",
+        "sources": [
+          "Glassdoor",
+          "GitHub Playwright Discussions"
+        ],
+        "question": "How do you handle file uploads in Playwright when the underlying file input element is hidden or dynamically injected into the DOM, and how does this compare to Selenium's sendKeys() approach?",
+        "whyAsked": "Interviewers verify if candidates understand Playwright's locator resilience against hidden inputs versus Selenium's strict requirement for visible file inputs or `sendKeys` workarounds.",
+        "conceptBrief": "• What: Playwright's `locator.setInputFiles()` automatically interacts with hidden `<input type=\"file\">` elements or triggers file choosers.\n• Why: Modern web apps often hide native file inputs behind custom styled dropzones or buttons.\n• How: Target the hidden file input directly or use `page.waitForEvent('filechooser')` when clicking the custom UI button triggers a native OS dialog.",
+        "technicalAnswer": "In Playwright, you do not need to make file inputs visible or use robot frameworks. If the `<input type=\"file\">` exists in the DOM (even with `display: none`), you can call `page.locator('input[type=\"file\"]').setInputFiles('path/to/file.pdf')`. If clicking a custom button triggers a file chooser dynamically, you capture it via `const [fileChooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#custom-upload-btn')]); await fileChooser.setFiles('path/to/file.pdf');`.",
+        "code": "// Handling hidden file input directly\nawait page.locator('input[type=\"file\"]').setInputFiles('tests/fixtures/sample-statement.pdf');\n\n// Handling custom styled dropzone with file chooser event\nconst [fileChooser] = await Promise.all([\n  page.waitForEvent('filechooser'),\n  page.click('button:has-text(\"Upload Financial Statement\")')\n]);\nawait fileChooser.setFiles('tests/fixtures/portfolio-report.csv');",
+        "pitfalls": [
+          "Trying to call `setInputFiles` on a non-file input element.",
+          "Forgetting that relative paths are resolved against the current working directory of Node.js, not the test file."
+        ],
+        "howToAnswer": "When asked, explain: 'Unlike Selenium where `sendKeys` requires the file input element to be present and sometimes interactable, Playwright's `setInputFiles` bypasses visibility checks because it interacts directly with the DOM node property. For custom dropzones, combining `page.waitForEvent('filechooser')` with `Promise.all` guarantees race-condition-free file attachment.'",
+        "followUps": [
+          "How do you handle multiple file uploads simultaneously?",
+          "How do you test file downloads and verify the file content in the same test?"
+        ]
+      },
+      {
+        "id": "2026-12-28-q2",
+        "tag": "Playwright Medium",
+        "difficulty": "Medium",
+        "sources": [
+          "InterviewBit",
+          "Medium SDET Articles"
+        ],
+        "question": "How can you leverage TypeScript generics and mapped types to create a type-safe form filler utility method in a Page Object Model that validates form fields against a strict TypeScript interface schema?",
+        "whyAsked": "Tests senior-level TypeScript proficiency and how candidates enforce compile-time safety across Page Object Models in enterprise test automation suites.",
+        "conceptBrief": "• What: Using TypeScript generics (`<T>`) and mapped types (`keyof T`) to constrain POM method parameters.\n• Why: Prevents runtime typos in field names and ensures test authors pass valid data matching the UI schema.\n• How: Define a base interface for the form fields and type the POM fill method parameter as `Partial<T>` or mapped key-value pairs.",
+        "technicalAnswer": "By defining an interface representing the form's schema (e.g., `InvestmentAccountForm`), you can create a generic `fillForm<T extends Record<string, string>>(formData: T): Promise<void>` method in your Page Object Model. Inside the method, iterate over the keys of `formData` using `Object.entries()` and dynamically locate and fill each element using type assertions.",
+        "code": "interface InvestmentFormSchema {\n  accountName: string;\n  initialDeposit: string;\n  riskTolerance: 'Low' | 'Medium' | 'High';\n}\n\nclass InvestmentPage {\n  constructor(private page: Page) {}\n\n  async fillAccountForm<T extends Partial<InvestmentFormSchema>>(data: T): Promise<void> {\n    for (const [key, value] of Object.entries(data)) {\n      if (value !== undefined) {\n        const locator = this.page.locator(`[data-testid=\"${key}-input\"]`);\n        await locator.fill(value);\n      }\n    }\n  }\n}",
+        "pitfalls": [
+          "Using `any` type for form data, which defeats TypeScript compile-time safety.",
+          "Failing to handle dropdown selections or checkboxes which require `selectOption()` or `check()` instead of `fill()`."
+        ],
+        "howToAnswer": "Position this around enterprise maintainability: 'At Vanguard, maintaining large multi-step financial forms across retail and institutional portals required strict compile-time safety. By leveraging TypeScript generics and mapped types in our POM base classes, we catch schema mismatches during compilation rather than as flaky test failures in CI.'",
+        "followUps": [
+          "How would you extend this generic form filler to handle dropdowns and radio buttons conditionally based on value types?",
+          "What are keyof constraints and how do they improve IDE autocomplete?"
+        ]
+      },
+      {
+        "id": "2026-12-28-q3",
+        "tag": "Playwright Medium",
+        "difficulty": "Medium",
+        "sources": [
+          "Dev.to",
+          "GitHub Discussions"
+        ],
+        "question": "How do you structure custom test steps using test.step() to improve Playwright HTML report readability and trace debugging in enterprise CI pipelines?",
+        "whyAsked": "Evaluates the candidate's ability to build transparent, self-documenting test reporting that reduces MTTR (Mean Time To Resolution) for CI failures.",
+        "conceptBrief": "• What: `test.step()` groups logical actions within a test into nested, collapsible blocks.\n• Why: Standard Playwright logs can be verbose; `test.step()` provides clear semantic breakdown in HTML reports and Trace Viewer.\n• How: Wrap POM actions or high-level business flows inside `await test.step('Description', async () => { ... });`.",
+        "technicalAnswer": "Using `test.step()` allows you to annotate execution blocks. These steps appear as hierarchical tree structures in the Playwright HTML report and Trace Viewer timeline. If a step fails, the failure is isolated to that specific block. This is especially powerful when combined with custom logging or screenshot attachments per step.",
+        "code": "test('Verify portfolio rebalancing flow', async ({ page }) => {\n  const portfolioPage = new PortfolioPage(page);\n\n  await test.step('Navigate to Portfolio Dashboard', async () => {\n    await portfolioPage.goto();\n    await expect(page).toHaveURL(/.*dashboard/);\n  });\n\n  await test.step('Execute asset rebalance allocation', async () => {\n    await portfolioPage.selectAssetClass('Equities');\n    await portfolioPage.setAllocationPercentage(60);\n    await portfolioPage.submitRebalance();\n  });\n\n  await test.step('Verify confirmation modal summary', async () => {\n    await expect(portfolioPage.successBanner).toBeVisible();\n  });\n});",
+        "pitfalls": [
+          "Over-nesting `test.step()` blocks, which clutters the report timeline.",
+          "Performing test assertions outside of steps, making failure attribution ambiguous."
+        ],
+        "howToAnswer": "Explain: 'When running hundreds of tests in CI across our pipeline, readability is paramount. I enforce wrapping all major Page Object interactions inside `test.step()` blocks. This gives our engineering and QA teams an immediate hierarchical breakdown in the HTML report and Trace Viewer, pin-pointing exactly which business action failed without digging through raw console logs.'",
+        "followUps": [
+          "Can `test.step()` be nested recursively inside helper functions?",
+          "How do you capture screenshots automatically upon failure inside a custom test step?"
+        ]
+      },
+      {
+        "id": "2026-12-28-q4",
+        "tag": "Playwright Medium",
+        "difficulty": "Medium",
+        "sources": [
+          "AmbitionBox",
+          "Reddit r/QualityAssurance"
+        ],
+        "question": "How do you combine Playwright's APIRequestContext for backend test setup with page.route() UI mocking to isolate frontend UI testing from unstable downstream microservices?",
+        "whyAsked": "Core architecture question testing hybrid test strategies (API + UI) for enterprise applications with microservices.",
+        "conceptBrief": "• What: Using `request` fixture to seed database state via REST APIs and `page.route()` to intercept and mock sluggish or unstable third-party API responses on the frontend.\n• Why: Speeds up test execution and eliminates external dependency flakiness.\n• How: Instantiate test data via `request.post()` in a beforeEach/fixture, and intercept specific XHR/Fetch calls using `page.route('**/api/v1/market-data', route => route.fulfill({ ... }))`.",
+        "technicalAnswer": "In modern SPAs, UI tests often depend on numerous backend microservices. To achieve deterministic execution, we use `APIRequestContext` (from Playwright's `request` object) to rapidly seed user profiles and accounts via backend endpoints before the UI test loads. Simultaneously, we use `page.route()` to intercept unstable third-party financial ticker feeds or analytics calls right on the browser page, returning pre-defined mock JSON payloads.",
+        "code": "test('Verify trading dashboard with mocked market feed', async ({ page, request }) => {\n  // 1. Backend setup via APIRequestContext\n  const setupResponse = await request.post('https://api.vanguard.com/test-seed/account', {\n    data: { userId: 'user_123', balance: 50000 }\n  });\n  expect(setupResponse.ok()).toBeTruthy();\n\n  // 2. Intercept slow downstream microservice on the UI\n  await page.route('**/api/market-ticker', async (route) => {\n    await route.fulfill({\n      status: 200,\n      contentType: 'application/json',\n      body: JSON.stringify({ symbol: 'VTI', price: 245.50, change: '+1.2%' })\n    });\n  });\n\n  await page.goto('https://investing.vanguard.com/dashboard');\n  await expect(page.locator('.ticker-price')).toHaveText('245.50');\n});",
+        "pitfalls": [
+          "Forgetting to call `route.continue()` or `route.fulfill()`, which leaves network requests hanging indefinitely.",
+          "Hardcoding route patterns that are too broad, accidentally intercepting critical asset bundles or authentication calls."
+        ],
+        "howToAnswer": "Connect this to real-world experience: 'At Vanguard, our microservices architecture meant UI tests frequently failed due to downstream rate-limiting or staging environment downtime. We solved this by pairing `APIRequestContext` for lightning-fast backend data seeding with `page.route()` to mock unstable financial ticker services. This gave us 100% deterministic UI test suites that run in a fraction of the time.'",
+        "followUps": [
+          "How do you handle dynamic mocking where the mocked response depends on the incoming request body?",
+          "How do you clear or unroute interception mid-test?"
+        ]
+      },
+      {
+        "id": "2026-12-28-q5",
+        "tag": "SDET Coding",
+        "difficulty": "Hard",
+        "sources": [
+          "LeetCode",
+          "SDET Coding Rounds"
+        ],
+        "question": "Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit k, returning an array of results in the original order once all tasks complete.",
+        "whyAsked": "Standard senior SDET coding round question to test asynchronous control flow, promise handling, and algorithmic concurrency management without relying on external libraries like `p-limit`.",
+        "conceptBrief": "• What: Implementing a concurrency pool for asynchronous tasks in TypeScript.\n• Why: Essential for parallel API testing, high-throughput test data seeding, or scraping without overwhelming servers.\n• How: Track active worker count, maintain a queue of pending tasks, and resolve promises in their correct original index order.",
+        "technicalAnswer": "The solution requires managing an index pointer and maintaining worker slots. We create a worker function that pulls the next task index from a shared counter, executes the task, stores the result in a results array at the exact same index, and recursively spawns the next task until all tasks are exhausted. A master `Promise.all()` over the workers guarantees synchronization.",
+        "code": "async function promisePool<T>(tasks: (() => Promise<T>)[], concurrency: number): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let currentIndex = 0;\n\n  async function worker(): Promise<void> {\n    while (currentIndex < tasks.length) {\n      const index = currentIndex++;\n      try {\n        results[index] = await tasks[index]();\n      } catch (error) {\n        throw new Error(`Task at index ${index} failed: ${error}`);\n      }\n    }\n  }\n\n  const workers = Array(Math.min(concurrency, tasks.length))\n    .fill(null)\n    .map(() => worker());\n\n  await Promise.all(workers);\n  return results;\n}",
+        "pitfalls": [
+          "Pushing results dynamically instead of mapping by index, which scrambles the original result order due to varying task completion times.",
+          "Not handling promise rejections properly, causing unhandled rejections or hanging workers."
+        ],
+        "howToAnswer": "Walk through the code logically: 'To implement a strict concurrency pool from scratch in TypeScript, I maintain a shared `currentIndex` pointer across worker promises. Each worker pulls tasks sequentially while ensuring results are placed back into their precise original index in the results array. This guarantees ordered output while capping active network or database requests at `k`.'",
+        "followUps": [
+          "How would you modify this function to fail-fast if any single task throws an error?",
+          "How do you add timeout handling to individual tasks in the pool?"
+        ]
+      },
+      {
+        "id": "2026-12-28-q6",
+        "tag": "Senior SDET Architecture",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise SDET Interviews",
+          "Vanguard/Infosys Architecture Panels"
+        ],
+        "question": "As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?",
+        "whyAsked": "Tests enterprise governance, package management, design patterns, and cross-team leadership skills expected at the 5-6+ year SDET level.",
+        "conceptBrief": "• What: Centralizing core framework utilities, base POM classes, and custom fixtures into a private npm package while supporting extensible configuration injection.\n• Why: Prevents code duplication across teams while allowing product-specific overrides.\n• How: Use TypeScript configuration interfaces, environment variable injection, plugin architecture, and Playwright's config extension mechanisms.",
+        "technicalAnswer": "To govern a shared framework without forking, we publish a core `@vanguard/playwright-core` npm package containing base fixtures, custom reporters, and abstract page objects. Individual business units (e.g., Retail vs. Institutional) consume this package and define their own `playwright.config.ts` which imports and extends core project settings. We use TypeScript interface merging and environment-driven dependency injection to allow teams to override base URLs, authentication hooks, and test data endpoints without altering core framework code.",
+        "code": "// In Business Unit repository (e.g., retail-wealth-tests):\nimport { defineConfig, devices } from '@playwright/test';\nimport { baseConfig } from '@vanguard/playwright-core';\n\nexport default defineConfig({\n  ...baseConfig,\n  use: {\n    ...baseConfig.use,\n    baseURL: 'https://retail.vanguard.com',\n    storageState: 'auth/retail-investor.json',\n  },\n  projects: [\n    { name: 'chromium-retail', use: { ...devices['Desktop Chrome'] } }\n  ]\n});",
+        "pitfalls": [
+          "Hardcoding environment URLs or tenant-specific logic inside the core framework package.",
+          "Creating tight coupling that breaks consuming teams whenever a minor core utility is updated."
+        ],
+        "howToAnswer": "Deliver with executive authority: 'At enterprise scale, forking automation frameworks creates technical debt nightmares. My strategy is to abstract common SDET utilities, custom auth fixtures, and API helpers into a versioned private npm package. Each business unit consumes this core package and extends the configuration via Playwright's native `defineConfig` merging and environment variables. This maintains strict governance while granting teams full flexibility over their product's test configuration.'",
+        "followUps": [
+          "How do you handle breaking changes in the shared core npm package across multiple downstream teams?",
+          "How do you manage versioning and automated semantic releases for the core framework?"
+        ]
+      }
+    ]
   }
 ];
