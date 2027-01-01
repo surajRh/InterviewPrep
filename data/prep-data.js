@@ -2135,5 +2135,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2027-01-01",
+    "dayNumber": 15,
+    "title": "Senior Scale & Architecture: CI Sharding, Trace Viewer, Visual Regression & Leadership",
+    "summary": "Mastering advanced enterprise scaling topics including Playwright CI sharding and report merging, Trace Viewer debugging strategies, visual regression workflows, GraphQL/WebSocket testing, and leading architectural migration without velocity loss.",
+    "coachTip": "Suraj, spend 20 minutes today running a local 3-shard Playwright execution using `--shard=1/3` through `3/3`, merge the blob reports with `npx playwright merge-reports`, and open the resulting HTML report. In your upcoming January 2027 interviews, emphasize how you transitioned from legacy Selenium CI bottlenecks to split-second Playwright parallel sharding in GitHub Actions or Jenkins.",
+    "questions": [
+      {
+        "id": "2027-01-01-q1",
+        "tag": "CI/CD & Reporting",
+        "difficulty": "Easy",
+        "sources": [
+          "GitHub Actions Playwright Docs",
+          "Enterprise CI/CD Pipelines"
+        ],
+        "question": "How do you configure test sharding in Playwright for CI/CD pipelines, and how do you aggregate blob reports from multiple parallel jobs into a single unified HTML report?",
+        "whyAsked": "At the 5+ year mark, interviewers expect you to know how to scale test execution across multiple CI runners to reduce feedback loops from hours to minutes.",
+        "conceptBrief": "• What: Splitting test suites across independent CI jobs using `--shard=x/y` and collecting isolated blob reports.\n• Why: Maximizes CI parallelism without overloading individual runners, reducing test execution time.\n• How: Configure matrix builds in CI, pass `--shard=index/total`, output to `blob-report/`, and run `npx playwright merge-reports` in a post-step.",
+        "technicalAnswer": "Playwright supports sharding natively via the `--shard=current/total` CLI flag. When running tests in distributed CI runners (e.g., GitHub Actions matrix), each runner executes a subset of tests. By setting `reporter: [['blob'], ['html']]` in `playwright.config.ts`, each shard outputs a isolated blob report file. A final aggregation job downloads these blob files into a directory and executes `npx playwright merge-reports --reporter=html ./blob-reports` to produce a single comprehensive HTML report.",
+        "code": "// playwright.config.ts snippet for blob reporting\nimport { defineConfig } from '@playwright/test';\n\nexport default defineConfig({\n  reporter: [\n    ['blob', { outputDir: 'all-blob-reports' }],\n    ['html', { open: 'never' }]\n  ],\n  use: {\n    trace: 'on-first-retry',\n  },\n});\n\n// GitHub Actions matrix step snippet:\n// - name: Merge Playwright Reports\n//   run: npx playwright merge-reports --reporter=html ./all-blob-reports",
+        "pitfalls": [
+          "Forgetting to configure the blob reporter in playwright.config.ts, resulting in missing report chunks.",
+          "Mismatched Playwright CLI versions across different CI shards causing merge failures."
+        ],
+        "howToAnswer": "At Vanguard, when scaling our regression suites across microservices, execution time was a major bottleneck. I implemented Playwright's native `--shard` flag in our CI pipeline matrix. By outputting blob reports from each shard and executing `npx playwright merge-reports` in a final aggregator job, we reduced our pipeline feedback time from 45 minutes to under 8 minutes without sacrificing test coverage.",
+        "followUps": [
+          "How do you handle test retries across shards without duplicating flaky test executions?",
+          "What happens if one shard fails completely due to an infrastructure timeout?"
+        ]
+      },
+      {
+        "id": "2027-01-01-q2",
+        "tag": "Debugging & Diagnostics",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Trace Viewer Docs",
+          "SDET Troubleshooting Interviews"
+        ],
+        "question": "How do you leverage Playwright Trace Viewer and trace recording configurations to diagnose complex, intermittent CI failures without relying on manual video replays?",
+        "whyAsked": "Interviewers test your ability to debug headless CI failures efficiently where console logs and screenshots are insufficient.",
+        "conceptBrief": "• What: Trace Viewer records DOM snapshots, network requests, console logs, action timelines, and source code.\n• Why: Provides a fully interactive time-travel debugging experience matching the exact browser state during failure.\n• How: Configure `trace: 'on-first-retry'` or `'retain-on-failure'` in playwright.config.ts and inspect traces via `npx playwright show-trace` or trace.playwright.dev.",
+        "technicalAnswer": "Playwright Trace Viewer captures a complete record of test execution including snapshots of the DOM before and after every action, network activity timeline, console logs, and call stacks. By setting `trace: 'on-first-retry'` in the config, traces are only fully saved when a test fails and retries, optimizing CI storage. Developers and SDETs can download the `.zip` trace artifact from CI and inspect it locally or drop it into `trace.playwright.dev` to scrub through the exact timeline of events, inspect request payloads, and view precise element locators.",
+        "code": "// playwright.config.ts\nimport { defineConfig } from '@playwright/test';\n\nexport default defineConfig({\n  use: {\n    trace: {\n      mode: 'retain-on-failure',\n      screenshots: true,\n      snapshots: true,\n      sources: true,\n    },\n  },\n});",
+        "pitfalls": [
+          "Enabling `trace: 'on'` unconditionally for all passing tests, bloating CI artifact storage limits.",
+          "Failing to attach trace artifacts directly to CI reporter outputs (e.g., Allure or GitHub step summaries)."
+        ],
+        "howToAnswer": "When investigating intermittent CI failures at Vanguard, traditional screenshots and text logs often lacked context. I configured our framework to capture traces using `retain-on-failure`. When a test failed, the CI pipeline automatically attached the `.zip` trace artifact. Using Playwright's Trace Viewer, I could time-travel across network calls, DOM snapshots, and console logs to pinpoint exact race conditions without reproducing the issue locally.",
+        "followUps": [
+          "How can you programmatically attach or inspect trace data inside a custom test reporter?",
+          "What security implications arise when capturing traces containing sensitive authentication tokens?"
+        ]
+      },
+      {
+        "id": "2027-01-01-q3",
+        "tag": "Visual Regression",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Visual Comparison Docs",
+          "UI Testing Best Practices"
+        ],
+        "question": "How do you implement reliable visual regression testing using Playwright's `toHaveScreenshot()` across different operating systems, and how do you mitigate rendering flakes caused by dynamic fonts or animations?",
+        "whyAsked": "Visual regression is notoriously flaky in CI due to OS font rendering differences. Interviewers want to see production-grade mitigation strategies.",
+        "conceptBrief": "• What: Comparing live page or element screenshots against golden baseline images.\n• Why: Catches unintended CSS regressions and UI shifts that functional locators miss.\n• How: Use `toHaveScreenshot()`, normalize animations/fonts via CSS injection, and execute visual tests in standardized Docker containers.",
+        "technicalAnswer": "Playwright provides built-in visual comparisons via `expect(page).toHaveScreenshot()`. To prevent cross-platform rendering discrepancies between local macOS environments and Linux CI runners, visual tests should be executed inside the official Playwright Docker container (`mcr.microsoft.com/playwright`). Additionally, flakes caused by blinking cursors, CSS animations, and font anti-aliasing can be eliminated by disabling animations via CSS injection (`addInitScript`), masking dynamic elements like timestamps (`mask: [page.locator('.timestamp')]`), and configuring allowable threshold differences (`maxDiffPixelRatio`).",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('verify dashboard visual layout', async ({ page }) => {\n  await page.goto('/dashboard');\n  \n  // Disable CSS animations and transitions globally for stability\n  await page.addInitScript(() => {\n    const style = document.createElement('style');\n    style.innerHTML = '*, *::before, *::after { transition: none !important; animation: none !important; }';\n    document.head.appendChild(style);\n  });\n\n  await expect(page).toHaveScreenshot('dashboard-retail.png', {\n    maxDiffPixelRatio: 0.01,\n    mask: [page.locator('.live-ticker'), page.locator('.timestamp')],\n  });\n});",
+        "pitfalls": [
+          "Running visual regression tests locally on Mac and expecting baseline images to match Linux CI runners without Docker.",
+          "Failing to mask highly dynamic elements like user profile avatars or real-time financial charts."
+        ],
+        "howToAnswer": "Visual testing in CI can easily become flaky due to font rendering and OS differences. To solve this at Vanguard, we enforced that all visual regression suites run strictly inside the official Playwright Docker container. We also standardized our test setup by injecting global CSS overrides to disable animations, and we masked volatile components like real-time stock tickers and timestamps using Playwright's built-in `mask` option.",
+        "followUps": [
+          "How do you manage baseline image updates when a legitimate UI redesign occurs?",
+          "What is the performance trade-off of running pixel-by-pixel comparisons on large DOM trees?"
+        ]
+      },
+      {
+        "id": "2027-01-01-q4",
+        "tag": "APIs, GraphQL & WebSockets",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Network Routing Docs",
+          "Advanced API Testing Interviews"
+        ],
+        "question": "How do you test and mock real-time WebSocket communication and GraphQL queries in Playwright using `page.route()` and `page.waitForWebSocket()`?",
+        "whyAsked": "Modern enterprise applications heavily rely on GraphQL and WebSockets. Interviewers test your ability to intercept and validate complex streaming data.",
+        "conceptBrief": "• What: Intercepting WebSocket frames and GraphQL POST payloads using Playwright's network stack.\n• Why: Ensures frontend components correctly handle real-time data feeds, subscriptions, and query mutations.\n• How: Use `page.waitForWebSocket()` to inspect message exchanges, or use `page.route()` to intercept GraphQL endpoint requests and mock specific responses.",
+        "technicalAnswer": "For GraphQL, because queries and mutations are typically sent via POST requests to a single `/graphql` endpoint, you can intercept them using `page.route('**/graphql', async route => { ... })`, inspecting the request body's `operationName` and returning mocked JSON responses. For WebSockets, Playwright allows you to listen to WebSocket creation events using `page.waitForWebSocket()`, attaching event listeners (`ws.on('framereceived', ...)` and `ws.on('framesent', ...)`) to verify real-time financial data streaming or simulate server-side message pushes.",
+        "code": "import { test, expect } from '@playwright/test';\n\ntest('intercept and mock GraphQL query', async ({ page }) => {\n  await page.route('**/graphql', async (route) => {\n    const postData = route.request().postDataJSON();\n    if (postData && postData.operationName === 'GetPortfolioBalance') {\n      await route.fulfill({\n        status: 200,\n        contentType: 'application/json',\n        body: JSON.stringify({\n          data: { portfolioBalance: { total: 150000.00, currency: 'USD' } }\n        }),\n      });\n    } else {\n      await route.continue();\n    }\n  });\n\n  await page.goto('/portfolio');\n  await expect(page.locator('.balance-display')).toHaveText('$150,000.00');\n});",
+        "pitfalls": [
+          "Failing to call `route.continue()` for unhandled GraphQL operations, causing the application to hang.",
+          "Attempting to mock WebSockets at the HTTP route level rather than inspecting frames directly."
+        ],
+        "howToAnswer": "In our wealth management portals, portfolios rely heavily on GraphQL queries and live WebSocket feeds. I utilized Playwright's `page.route()` to intercept `/graphql` endpoints, inspecting the operation name and returning mocked payload states for edge cases. For real-time ticker feeds, I used `page.waitForWebSocket()` to attach event listeners that assert incoming WebSocket frame data matches expected JSON schemas.",
+        "followUps": [
+          "How do you test WebSocket reconnection logic when the server drops the connection?",
+          "Can you mock GraphQL subscription errors using `page.route()`?"
+        ]
+      },
+      {
+        "id": "2027-01-01-q5",
+        "tag": "TypeScript Async & Concurrency",
+        "difficulty": "Medium",
+        "sources": [
+          "TypeScript Handbook",
+          "Advanced JS/TS Coding Rounds"
+        ],
+        "question": "Write a TypeScript utility function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.",
+        "whyAsked": "Core coding round question testing advanced asynchronous control flow, closures, and TypeScript generic typing for SDET framework internals.",
+        "conceptBrief": "• What: A promise pool executor that runs at most `k` async tasks concurrently.\n• Why: Essential for parallel API seeding, synthetic data generation, or test artifact cleanup without overwhelming backend rate limits.\n• How: Maintain an active worker queue, track indexes to preserve output order, and recursively dispatch pending tasks.",
+        "technicalAnswer": "This requires implementing a Promise pool mechanism. We iterate through the task factories, maintaining a counter for active workers. When active workers reach `k`, we await the completion of the next available promise before launching the next task. Preserving the exact result array index ensures deterministic return order regardless of individual task execution duration.",
+        "code": "async function promisePool<T>(\n  tasks: (() => Promise<T>)[]\n  k: number\n): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let currentIndex = 0;\n  let activeCount = 0;\n\n  return new Promise((resolve, reject) => {\n    const enqueueNext = () => {\n      if (currentIndex === tasks.length && activeCount === 0) {\n        resolve(results);\n        return;\n      }\n\n      while (activeCount < k && currentIndex < tasks.length) {\n        const taskIndex = currentIndex++;\n        const taskFn = tasks[taskIndex];\n        activeCount++;\n\n        taskFn()\n          .then((result) => {\n            results[taskIndex] = result;\n          })\n          .catch((error) => {\n            reject(error);\n          })\n          .finally(() => {\n            activeCount--;\n            enqueueNext();\n          });\n      }\n    };\n\n    enqueueNext();\n  });\n}\n\n// Usage example:\n// const tasks = [() => fetchApi('/user/1'), () => fetchApi('/user/2')];\n// const results = await promisePool(tasks, 2);",
+        "pitfalls": [
+          "Returning results out of order if tasks resolve at different speeds.",
+          "Not decrementing `activeCount` in a `.finally()` block, causing the pool to stall on error."
+        ],
+        "howToAnswer": "When building our high-throughput API test data seeding utility at Vanguard, we needed to generate thousands of test accounts without triggering rate limits (HTTP 429). I implemented a generic Promise pool utility in TypeScript that enforces a strict concurrency limit `k` while preserving the exact response order, ensuring robust backend preparation before UI tests run.",
+        "followUps": [
+          "How would you modify this function to implement fail-fast behavior if any single task rejects?",
+          "How do you type the task factory functions if they return different generic types?"
+        ]
+      },
+      {
+        "id": "2027-01-01-q6",
+        "tag": "Senior SDET Leadership",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise SDET Architecture",
+          "Vanguard/Infosys Engineering Leadership"
+        ],
+        "question": "As a Senior SDET leading a large-scale migration from legacy Selenium/Java to Playwright/TypeScript, how do you architect a shared framework governance strategy that prevents code duplication across multiple business units while allowing teams to customize test configurations without forking?",
+        "whyAsked": "Evaluates enterprise architectural vision, governance, modular design, and leadership across multiple QA teams.",
+        "conceptBrief": "• What: Architecting a multi-tenant core npm package with decoupled configuration extension points.\n• Why: Prevents maintenance nightmare of forked codebases while empowering autonomous product teams.\n• How: Publish a core `@vanguard/playwright-core` package providing base fixtures, POM base classes, and API clients, while permitting teams to override configs via local `playwright.config.ts` composition.",
+        "technicalAnswer": "To govern multiple business units (e.g., Retail vs. Institutional wealth management) during a migration, I advocate for a monorepo or private npm architecture centered around a shared core package (`@enterprise/playwright-core`). This core package exports hardened base fixtures, authenticated storageState factories, WCAG accessibility gates, and type-safe API request helpers. Business unit repositories consume this package as a dependency, supplying their own localized `playwright.config.ts` that extends or merges core project options, environment variables, and custom test hooks. This guarantees centralized maintenance of framework infrastructure while giving feature teams local autonomy.",
+        "code": "// Institutional Unit Consumer playwright.config.ts\nimport { defineConfig } from '@playwright/test';\nimport baseConfig from '@enterprise/playwright-core/playwright.base.config';\n\nexport default defineConfig({\n  ...baseConfig,\n  use: {\n    ...baseConfig.use,\n    baseURL: 'https://institutional.vanguard.com',\n    storageState: './auth/institutional-admin.json',\n  },\n  projects: [\n    {\n      name: 'institutional-chromium',\n      use: { browserName: 'chromium' },\n    },\n  ],\n});",
+        "pitfalls": [
+          "Allowing teams to fork the core framework repository instead of extending it via configuration, leading to technical debt divergence.",
+          "Hardcoding environment URLs and credentials inside the shared core package."
+        ],
+        "howToAnswer": "Drawing on my experience across Infosys and Vanguard, managing multi-tenant test frameworks requires balancing centralization with team autonomy. When migrating to Playwright/TypeScript, I structured our core framework as a private npm package containing our base fixtures, auth storageState utilities, and accessibility audit gates. Each business unit imported this core package and extended it through localized configuration composition. This prevented code duplication, maintained governance, and allowed teams to ship features independently without forking the codebase.",
+        "followUps": [
+          "How do you handle breaking changes in the shared core npm package across consuming business units?",
+          "How do you manage versioning and CI integration testing for the core framework package itself?"
+        ]
+      }
+    ]
   }
 ];

@@ -116,3 +116,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How do you combine Playwright's APIRequestContext for backend test setup with page.route() UI mocking to isolate frontend UI testing from unstable downstream microservices?
 - [Hard] Write a TypeScript function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit k, returning an array of results in the original order once all tasks complete.
 - [Hard] As a Senior SDET leading test automation across multiple business units with different deployment cadences, how do you govern a shared core Playwright/TypeScript framework npm package while allowing individual business units to customize test configurations without forking the codebase?
+
+## 2027-01-01 (Day 15)
+- [Easy] How do you configure test sharding in Playwright for CI/CD pipelines, and how do you aggregate blob reports from multiple parallel jobs into a single unified HTML report?
+- [Medium] How do you leverage Playwright Trace Viewer and trace recording configurations to diagnose complex, intermittent CI failures without relying on manual video replays?
+- [Medium] How do you implement reliable visual regression testing using Playwright's `toHaveScreenshot()` across different operating systems, and how do you mitigate rendering flakes caused by dynamic fonts or animations?
+- [Medium] How do you test and mock real-time WebSocket communication and GraphQL queries in Playwright using `page.route()` and `page.waitForWebSocket()`?
+- [Medium] Write a TypeScript utility function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
+- [Hard] As a Senior SDET leading a large-scale migration from legacy Selenium/Java to Playwright/TypeScript, how do you architect a shared framework governance strategy that prevents code duplication across multiple business units while allowing teams to customize test configurations without forking?
