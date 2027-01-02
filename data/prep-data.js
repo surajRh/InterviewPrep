@@ -2282,5 +2282,152 @@ window.PREP_DAYS = [
         ]
       }
     ]
+  },
+  {
+    "date": "2027-01-02",
+    "dayNumber": 16,
+    "title": "Advanced CI Sharding, CDP Tracing, Docker Grids & Selenium-to-Playwright Enterprise Migration",
+    "summary": "Mastering senior-level Playwright architecture, containerized execution, CDP telemetry, and enterprise-scale migration strategy.",
+    "coachTip": "Mini-lab: Spin up the official Playwright Docker image locally, run a test suite with sharding and blob report merging, and capture a CDP memory profile trace. Position yourself not just as a tool-user, but as an SDET architect who builds bulletproof CI execution pipelines and governs large-scale migrations.",
+    "questions": [
+      {
+        "id": "2027-01-02-q1",
+        "tag": "Playwright CI/CD",
+        "difficulty": "Easy",
+        "sources": [
+          "GitHub Discussions",
+          "Playwright Official Docs"
+        ],
+        "question": "How do you configure test sharding in GitHub Actions using Playwright, and what is the exact command sequence to merge blob reports from multiple shards into a single unified HTML report?",
+        "whyAsked": "At 5+ years, interviewers expect you to own CI/CD pipeline optimization. Sharding reduces test suite execution time from hours to minutes in enterprise pipelines.",
+        "conceptBrief": "• What: Splitting tests across parallel CI jobs using `--shard=x/y` and consolidating results.\n• Why: Essential for scaling large regression suites without bloating job duration.\n• How: Configure matrix strategy in CI, output blob reports, and run `npx playwright merge-reports`.",
+        "technicalAnswer": "To shard tests, pass the `--shard=x/y` flag to the Playwright test command. In GitHub Actions, configure a matrix strategy `matrix: { shard: [1, 2, 3, 4] }`. Each shard outputs a blob report into a designated folder (configured via `reporter: [['blob']]`). Once all shards complete, a final aggregation job downloads the blob artifacts and runs `npx playwright merge-reports --reporter=html ./blob-reports` to generate a single unified HTML report.",
+        "code": "// playwright.config.ts snippet for CI blob reporting\nimport { defineConfig } from '@playwright/test';\n\nexport default defineConfig({\n  reporter: [\n    ['blob', { outputDir: 'blob-report' }],\n    ['html', { open: 'never' }]\n  ],\n  // ... other configs\n});",
+        "pitfalls": [
+          "Failing to unique-name blob report artifacts per shard, causing file overwrite conflicts in CI storage.",
+          "Forgetting to wait for all matrix shard jobs to finish before running the report merge step."
+        ],
+        "howToAnswer": "In my previous experience scaling test suites, I implemented matrix-based sharding in GitHub Actions. By splitting our regression suite across 4 parallel runners using `--shard`, we cut execution time by 75%. We configured Playwright to output blob reports rather than standard HTML during parallel runs, and used a final aggregation job with `npx playwright merge-reports` to produce a single, unified stakeholder report.",
+        "followUps": [
+          "How do you handle flaky test retries when using test sharding?",
+          "What happens if one shard crashes completely before generating its blob report?"
+        ]
+      },
+      {
+        "id": "2027-01-02-q2",
+        "tag": "Playwright Architecture",
+        "difficulty": "Medium",
+        "sources": [
+          "StackOverflow",
+          "Medium Playwright Publication"
+        ],
+        "question": "How does Playwright's out-of-process architecture communicate with browser instances via WebSockets, and why is this architecturally superior to Selenium WebDriver's HTTP-based JSON Wire Protocol or W3C WebDriver protocol?",
+        "whyAsked": "Interviewers test your fundamental understanding of browser automation architecture to distinguish senior SDETs from junior scripters.",
+        "conceptBrief": "• What: WebSocket-based driver-to-browser communication vs synchronous HTTP request-response.\n• Why: Eliminates network latency, connection drops, and state synchronization issues.\n• How: Playwright launches browser processes with custom remote debugging flags and drives them directly over persistent WebSocket connections.",
+        "technicalAnswer": "Selenium WebDriver relies on a synchronous HTTP request-response model (JSON Wire Protocol / W3C), where every command (e.g., find element, click) is a separate HTTP call over TCP, leading to network overhead and serialization latency. Playwright uses an out-of-process architecture where the test runner communicates with browser instances (Chromium, Firefox, WebKit) via persistent WebSocket connections using the browser's native debugging protocols (CDP for Chromium). This enables bi-directional communication, instant event streaming, zero HTTP round-trip overhead, and robust handling of sudden browser crashes.",
+        "code": "// Conceptual architectural flow\n// Test Runner (Node.js) <--- WebSocket / CDP ---> Browser Process (Chromium/WebKit/Firefox)",
+        "pitfalls": [
+          "Assuming Playwright runs inside the browser sandbox like Puppeteer; Playwright controls the browser externally via driver channels.",
+          "Confusing Playwright's WebSocket server protocol with web application WebSockets tested inside the page."
+        ],
+        "howToAnswer": "Unlike Selenium, which serializes every command over HTTP using the W3C protocol and suffers from network latency on every element interaction, Playwright maintains a persistent WebSocket connection directly with the browser's debugging engine. Drawing from my background with distributed systems, this out-of-process design eliminates synchronization flakes, speeds up command execution, and allows native interception of network and console events.",
+        "followUps": [
+          "How does Playwright manage browser context isolation without spawning entirely separate browser binaries?",
+          "What security implications arise from exposing browser debugging ports in cloud grids?"
+        ]
+      },
+      {
+        "id": "2027-01-02-q3",
+        "tag": "Playwright Debugging",
+        "difficulty": "Medium",
+        "sources": [
+          "Playwright Docs",
+          "SDET Interview Insights"
+        ],
+        "question": "How do you leverage Playwright Trace Viewer and trace recording configurations to diagnose complex, intermittent CI failures without relying on manual video replays?",
+        "whyAsked": "Senior SDETs are expected to build self-diagnosing pipelines that provide deep telemetry rather than forcing engineers to sift through raw video recordings.",
+        "conceptBrief": "• What: Playwright Trace Viewer records DOM snapshots, network requests, console logs, and action timings.\n• Why: Videos only show pixels; traces give actionable state snapshots and network payloads.\n• How: Configure `trace: 'on-first-retry'` or `'retain-on-failure'` and inspect traces offline using `npx playwright show-trace`.",
+        "technicalAnswer": "Video recordings only provide visual feedback of a failure, making it impossible to inspect network headers, console logs, or exact DOM state at the moment of failure. Playwright's Trace Viewer records a complete execution bundle including DOM snapshots before and after every action, network traffic HAR files, console logs, and source code locations. In `playwright.config.ts`, I configure `trace: 'on-first-retry'` to keep CI runs lean while capturing exhaustive diagnostic data the moment a test flakes and retries.",
+        "code": "// playwright.config.ts trace configuration\nexport default defineConfig({\n  use: {\n    trace: 'on-first-retry',\n    video: 'retain-on-failure',\n    screenshot: 'only-on-failure',\n  },\n});",
+        "pitfalls": [
+          "Enabling continuous full-time trace recording on all parallel CI runs, causing severe disk I/O bottlenecks and memory bloat.",
+          "Forgetting to attach trace files as CI pipeline artifacts upon test failure."
+        ],
+        "howToAnswer": "When managing enterprise regression suites at scale, video recordings alone are insufficient for root-cause analysis. I configure Playwright with `trace: 'on-first-retry'`. When a test fails in CI, the trace bundle captures exact DOM snapshots, network request/response payloads, and console logs. Engineers can drop the `.zip` trace file into trace.playwright.dev and step through the exact timeline of the failure.",
+        "followUps": [
+          "How can you programmatically attach custom metadata or tags to a Playwright trace?",
+          "How do you handle sensitive user PII data when traces are captured and stored in CI artifacts?"
+        ]
+      },
+      {
+        "id": "2027-01-02-q4",
+        "tag": "Playwright Visual & CDP",
+        "difficulty": "Medium",
+        "sources": [
+          "GitHub Actions",
+          "Enterprise QA Standards"
+        ],
+        "question": "How do you implement reliable visual regression testing using Playwright's `toHaveScreenshot()` across different operating systems, and how do you mitigate rendering flakes caused by dynamic fonts or animations?",
+        "whyAsked": "Visual regression is notoriously flaky due to OS-level font rendering and GPU differences. Senior SDETs must know how to stabilize visual tests for CI environments.",
+        "conceptBrief": "• What: Comparing live page/element screenshots against baseline images.\n• Why: Catches unintended UI layout shifts and styling bugs that functional locators miss.\n• How: Run visual tests inside Docker containers for OS consistency, mask dynamic elements, and disable CSS animations.",
+        "technicalAnswer": "Cross-platform visual testing often fails because macOS, Windows, and Linux render fonts and anti-aliasing differently. To ensure 100% deterministic visual regression, I enforce running all visual tests inside the official Playwright Docker container in CI. Additionally, I mitigate rendering flakes by disabling CSS animations and transitions via `page.addStyleTag()`, masking dynamic timestamps or user avatars using `mask: [page.locator('.timestamp')]`, and adjusting the max diff pixel threshold (`maxDiffPixels` or `maxDiffPixelRatio`) when necessary.",
+        "code": "test('dashboard visual validation', async ({ page }) => {\n  await page.goto('/dashboard');\n  // Disable CSS animations & transitions\n  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });\n  \n  await expect(page).toHaveScreenshot('dashboard-retail.png', {\n    mask: [page.locator('.live-ticker'), page.locator('.user-avatar')],\n    maxDiffPixels: 100,\n  });\n});",
+        "pitfalls": [
+          "Committing baseline screenshots captured on macOS directly into a CI pipeline running on Linux Ubuntu.",
+          "Failing to mask dynamic elements like live clocks or network spinners, causing intermittent CI build failures."
+        ],
+        "howToAnswer": "Visual regression is critical for financial portals like Vanguard to prevent branding and layout defects. To eliminate OS font-rendering discrepancies between local developer Macs and Linux CI runners, I mandate executing visual tests inside Docker containers. I also stabilize tests by injecting CSS rules that disable animations and masking dynamic components like live market tickers.",
+        "followUps": [
+          "How do you handle baseline image updates in your CI/CD branch promotion workflow?",
+          "What is the performance impact of running full-page screenshots versus targeted element screenshots?"
+        ]
+      },
+      {
+        "id": "2027-01-02-q5",
+        "tag": "JS/TS Async Coding",
+        "difficulty": "Medium",
+        "sources": [
+          "LeetCode JS",
+          "Senior SDET Coding Rounds"
+        ],
+        "question": "Write a TypeScript utility function that implements a rate-limited task queue (worker pool) to execute an array of asynchronous task factories with a maximum concurrency limit `k`, returning their results in the original order.",
+        "whyAsked": "Senior SDET coding rounds frequently test advanced asynchronous control flow, closures, and strict TypeScript typing for parallel test data generation or API load simulation.",
+        "conceptBrief": "• What: Executing $N$ async tasks with a maximum of $k$ running concurrently.\n• Why: Prevents overwhelming backend test environments or database connection pools.\n• How: Track active worker count, manage a task queue index, and resolve promises in order.",
+        "technicalAnswer": "This requires maintaining an index pointer and a concurrency tracker. We iterate through the task factories, spawning up to `k` concurrent promises. As each promise resolves, we store its result in a pre-allocated array at the exact index corresponding to the task, and immediately trigger the next pending task in the queue until all tasks are completed.",
+        "code": "async function promisePool<T>(tasks: (() => Promise<T>)[], k: number): Promise<T[]> {\n  const results: T[] = new Array(tasks.length);\n  let currentIndex = 0;\n\n  async function worker(): Promise<void> {\n    while (currentIndex < tasks.length) {\n      const index = currentIndex++;\n      try {\n        results[index] = await tasks[index]();\n      } catch (error) {\n        throw new Error(`Task at index ${index} failed: ${error}`);\n      }\n    }\n  }\n\n  const workers: Promise<void>[] = [];\n  const workerCount = Math.min(k, tasks.length);\n  for (let i = 0; i < workerCount; i++) {\n    workers.push(worker());\n  }\n\n  await Promise.all(workers);\n  return results;\n}\n\n// Usage example:\n// const tasks = [() => fetchUser(1), () => fetchUser(2), ...];\n// const results = await promisePool(tasks, 3);",
+        "pitfalls": [
+          "Returning results out of order due to asynchronous race conditions if pushing results dynamically instead of mapping by index.",
+          "Not handling rejection properly, leaving other workers hanging or failing to propagate the error."
+        ],
+        "howToAnswer": "In SDET coding rounds, controlling concurrency is crucial when seeding test data or hitting APIs to avoid rate-limiting or connection exhaustion. In this TypeScript implementation, I use a pre-allocated array matching the input length and a shared index pointer. We spin up `k` worker loops that pull tasks concurrently, ensuring results are stored in their exact original indices regardless of execution duration.",
+        "followUps": [
+          "How would you modify this pool to support fail-fast behavior if any single task throws an error?",
+          "How do you add a timeout mechanism for individual tasks within the worker pool?"
+        ]
+      },
+      {
+        "id": "2027-01-02-q6",
+        "tag": "Selenium to Playwright Migration",
+        "difficulty": "Hard",
+        "sources": [
+          "Enterprise Architecture",
+          "Vanguard/Infosys Migration Strategy"
+        ],
+        "question": "As a Senior SDET leading a large-scale enterprise migration from legacy Selenium/Java/TestNG to Playwright/TypeScript, how do you architect a phased rollout strategy that maintains zero regression coverage gaps, prevents team velocity stagnation, and successfully upskills Java-heavy automation teams?",
+        "whyAsked": "This is a definitive leadership question for 5+ year SDETs transitioning teams from legacy automation stacks to modern tooling.",
+        "conceptBrief": "• What: Enterprise migration governance from Selenium/Java to Playwright/TS.\n• Why: Mitigates business risk, avoids a 'big bang' rewrite failure, and bridges skill gaps.\n• How: Co-existence phase, risk-based migration prioritization, internal enablement workshops, and dual-run parity validation.",
+        "technicalAnswer": "A 'big bang' migration from Selenium to Playwright is an enterprise anti-pattern that halts feature delivery. I architect a phased, strand-based strangler migration strategy:\n1. **Phase 1 (Framework Core & Enablement):** Build the core Playwright/TypeScript framework npm package, establish CI pipelines, and run hands-on TypeScript workshops for Java engineers, leveraging OOP familiarity.\n2. **Phase 2 (Risk-Based Prioritization):** Migrate flaky or high-maintenance Selenium suites first (e.g., complex data grids or multi-tab flows where Playwright excels), while keeping stable legacy regression tests running.\n3. **Phase 3 (Co-existence & Parity):** Run both frameworks concurrently in CI under separate pipeline jobs to validate zero regression gaps and match execution metrics.\n4. **Phase 4 (Full Retirement):** Decommission the legacy Selenium grid and Maven/TestNG infrastructure.",
+        "code": "// Conceptual Enterprise Migration Roadmap Structure\n// /packages/core-playwright (Shared npm package)\n// /apps/retail-wealth-tests (Playwright TS suite)\n// /legacy/selenium-java-archive (Phased out progressively)",
+        "pitfalls": [
+          "Attempting to rewrite 100% of existing Selenium tests before releasing any value.",
+          "Ignoring the learning curve for Java developers transitioning to asynchronous JavaScript/TypeScript and strict typing."
+        ],
+        "howToAnswer": "Drawing from my enterprise experience at Infosys and Vanguard, migrating away from legacy Selenium/Java requires a structured strategy rather than a risky big-bang rewrite. I advocate for a strand-based approach: we first establish a robust core Playwright/TypeScript framework package, conduct targeted TypeScript enablement sessions for Java-heavy teams, and prioritize migrating our most flaky, high-maintenance functional suites first. By running both suites concurrently during a transition window, we maintain zero regression coverage gaps while steadily retiring legacy Java code.",
+        "followUps": [
+          "How do you handle shared Page Object Model design patterns during a multi-quarter migration?",
+          "How do you measure migration ROI to executive stakeholders?"
+        ]
+      }
+    ]
   }
 ];

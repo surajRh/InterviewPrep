@@ -124,3 +124,11 @@ Do not repeat these exact questions in future daily runs; instead, go deeper or 
 - [Medium] How do you test and mock real-time WebSocket communication and GraphQL queries in Playwright using `page.route()` and `page.waitForWebSocket()`?
 - [Medium] Write a TypeScript utility function that takes an array of asynchronous task factories (functions returning promises) and executes them with a strict concurrency limit `k`, returning an array of results in the original order once all tasks complete.
 - [Hard] As a Senior SDET leading a large-scale migration from legacy Selenium/Java to Playwright/TypeScript, how do you architect a shared framework governance strategy that prevents code duplication across multiple business units while allowing teams to customize test configurations without forking?
+
+## 2027-01-02 (Day 16)
+- [Easy] How do you configure test sharding in GitHub Actions using Playwright, and what is the exact command sequence to merge blob reports from multiple shards into a single unified HTML report?
+- [Medium] How does Playwright's out-of-process architecture communicate with browser instances via WebSockets, and why is this architecturally superior to Selenium WebDriver's HTTP-based JSON Wire Protocol or W3C WebDriver protocol?
+- [Medium] How do you leverage Playwright Trace Viewer and trace recording configurations to diagnose complex, intermittent CI failures without relying on manual video replays?
+- [Medium] How do you implement reliable visual regression testing using Playwright's `toHaveScreenshot()` across different operating systems, and how do you mitigate rendering flakes caused by dynamic fonts or animations?
+- [Medium] Write a TypeScript utility function that implements a rate-limited task queue (worker pool) to execute an array of asynchronous task factories with a maximum concurrency limit `k`, returning their results in the original order.
+- [Hard] As a Senior SDET leading a large-scale enterprise migration from legacy Selenium/Java/TestNG to Playwright/TypeScript, how do you architect a phased rollout strategy that maintains zero regression coverage gaps, prevents team velocity stagnation, and successfully upskills Java-heavy automation teams?
